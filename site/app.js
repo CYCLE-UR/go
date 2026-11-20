@@ -100,6 +100,7 @@ document.querySelector('#simulateButton').addEventListener('click', () => {
   const budgetPassed = cost <= budget;
   const passed = coveragePassed && timePassed && budgetPassed;
   document.querySelector('#arrivals').textContent = arrivals.toLocaleString('zh-TW');
+  document.querySelector('#coverageValue').textContent = `走廊需求覆蓋 ${Math.round(coverage * 100)}%`;
   document.querySelector('#travelTime').textContent = travel;
   document.querySelector('#occupancy').textContent = `${occupancy}%`;
   document.querySelector('#resultCost').textContent = fmt(cost);
