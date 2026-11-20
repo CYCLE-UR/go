@@ -8,7 +8,7 @@
 
 ## GitHub Pages 部署
 
-`.github/workflows/deploy.yml` 會在推送至 `main` 或手動觸發時，將 `site/` 發布到 GitHub Pages。Repository 的 Pages 設定需選擇 **GitHub Actions** 作為建置與部署來源。
+`.github/workflows/deploy.yml` 會在推送至 `main` 或手動觸發時，先檢查 JavaScript 語法和網站元素連結，再將 `site/` 發布到 GitHub Pages。可在本地執行 `node --check site/app.js` 與 `node scripts/verify-site.mjs`。Repository 的 Pages 設定需選擇 **GitHub Actions** 作為建置與部署來源。
 
 ## 專案文件
 

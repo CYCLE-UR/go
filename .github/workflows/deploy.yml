@@ -25,6 +25,10 @@ jobs:
         uses: actions/checkout@v6
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Check static site
+        run: |
+          node --check site/app.js
+          node scripts/verify-site.mjs
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4
         with:
