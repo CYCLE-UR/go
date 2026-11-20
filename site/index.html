@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2eb">
+  <meta name="description" content="規劃公車路線、調整班距，改善一座正在成長的城市。">
+  <title>城際計畫｜都市交通規劃遊戲</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="城際計畫首頁"><span class="brand-mark">C</span><span>城際計畫<small>METROPLANNER</small></span></a>
+    <div class="top-meta"><span class="live-dot"></span> 原型版本 <span class="divider">/</span> 第 01 區：河岸新城</div>
+    <button class="icon-button" id="helpButton" aria-label="遊戲說明">?</button>
+  </header>
+
+  <main id="top" class="layout">
+    <section class="workspace" aria-label="城市規劃地圖">
+      <div class="map-heading">
+        <div><p class="eyebrow">早晨尖峰 · 07:30</p><h1>河岸新城</h1><p class="subhead">讓 2,480 位居民準時抵達目的地。</p></div>
+        <div class="weather"><span>☀</span><span>晴朗<small>交通需求 +12%</small></span></div>
+      </div>
+      <div class="map-frame">
+        <div class="map-label label-north">北岸住宅區 <span>住 1,240</span></div>
+        <div class="map-label label-center">中央商業區 <span>工 860</span></div>
+        <div class="map-label label-south">南站生活圈 <span>住 940</span></div>
+        <div class="river"><span>青河</span></div>
+        <div class="city-grid" id="cityGrid" role="img" aria-label="城市道路、街區與公車路線示意圖"></div>
+        <div class="station station-a"><i></i>北岸站</div><div class="station station-b"><i></i>市政中心</div><div class="station station-c"><i></i>南站</div>
+        <div class="map-legend"><span><i class="legend-route"></i>規劃路線</span><span><i class="legend-stop"></i>公車站</span><span><i class="legend-demand"></i>通勤熱區</span></div>
+        <div class="north-arrow">N <span>↑</span></div>
+      </div>
+      <div class="map-footer"><span><b>◉</b> 城市人口 <strong>3,040</strong></span><span><b>▰</b> 可用預算 <strong id="budgetLabel">$12,000</strong></span><span><b>◷</b> 尖峰時段 <strong>07:30–09:00</strong></span></div>
+    </section>
+
+    <aside class="planner" aria-label="路線規劃控制台">
+      <div class="planner-title"><div><p class="eyebrow">交通控制台</p><h2>規劃你的路線</h2></div><span class="step">01 <i>/</i> 03</span></div>
+      <div class="section-label"><span>01</span> 選擇路線走向</div>
+      <div class="route-options" role="group" aria-label="路線走向">
+        <button class="route-option selected" data-route="cross"><span class="route-icon cross-icon">┼</span><b>東西幹線</b><small>穿越商業核心</small></button>
+        <button class="route-option" data-route="north"><span class="route-icon north-icon">↕</span><b>南北幹線</b><small>串聯住宅與車站</small></button>
+        <button class="route-option" data-route="loop"><span class="route-icon loop-icon">⟳</span><b>環狀線</b><small>連接主要生活圈</small></button>
+      </div>
+      <div class="section-label"><span>02</span> 調整營運設定</div>
+      <label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
+      <input id="headway" type="range" min="4" max="20" value="8" step="2">
+      <div class="range-labels"><span>密集班次</span><span>節省成本</span></div>
+      <div class="setting-row"><div><b>配置車輛</b><small>每輛車可載 40 人</small></div><div class="stepper"><button id="busMinus" aria-label="減少車輛">−</button><strong id="busCount">6</strong><button id="busPlus" aria-label="增加車輛">+</button></div></div>
+      <div class="budget-card"><span>預估營運成本</span><strong id="costValue">$8,400</strong><small>本次尖峰時段 · 預算 $12,000</small><div class="budget-bar"><i id="budgetBar"></i></div></div>
+      <button class="simulate-button" id="simulateButton"><span>▶</span> 開始尖峰模擬 <i>→</i></button>
+      <button class="reset-button" id="resetButton">重設規劃</button>
+      <div class="tip"><span>✳</span><p><b>規劃提示</b><br>班距越短，候車時間越少，但營運成本也會提高。</p></div>
+    </aside>
+  </main>
+
+  <section class="results" id="results" aria-live="polite" hidden>
+    <div class="results-heading"><div><p class="eyebrow">模擬報告 · 07:30–09:00</p><h2 id="resultTitle">城市開始運轉</h2></div><button class="close-results" id="closeResults" aria-label="關閉模擬報告">×</button></div>
+    <div class="metric-grid"><article><span>成功抵達</span><strong id="arrivals">—</strong><small>通勤乘客</small></article><article><span>平均通勤時間</span><strong id="travelTime">—</strong><small>分鐘 / 人</small></article><article><span>平均滿載率</span><strong id="occupancy">—</strong><small>車廂使用率</small></article><article><span>尖峰營運成本</span><strong id="resultCost">—</strong><small>預算使用狀況</small></article></div>
+    <p class="result-note" id="resultNote"></p>
+  </section>
+  <footer><span>城際計畫 <i>·</i> 都市交通規劃遊戲</span><span>每條路線，都讓城市更近一點。</span></footer>
+  <dialog id="helpDialog"><button class="close-results" id="closeHelp" aria-label="關閉">×</button><p class="eyebrow">遊戲指南</p><h2>讓城市順暢運轉</h2><p>選擇一條路線走向，調整公車班距與車輛數，然後開始尖峰模擬。觀察乘客抵達率、通勤時間、滿載率與營運成本，再回來調整你的規劃。</p><button class="simulate-button" id="gotIt">開始規劃 <i>→</i></button></dialog>
+</body>
+</html>

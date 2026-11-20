@@ -1,0 +1,3 @@
+# Keep synced ChatGPT project source files out of the GitHub repository.
+/sources/
+/AGENTS.md
