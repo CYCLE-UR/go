@@ -37,6 +37,7 @@
 
     <aside class="planner" aria-label="路線規劃控制台">
       <div class="planner-title"><div><p class="eyebrow">交通控制台</p><h2>規劃你的路線</h2></div><span class="step">01 <i>/</i> 03</span></div>
+      <div class="goal-card"><div class="goal-card-title"><span>本關任務</span><b>河岸新城尖峰改善</b></div><div class="goal-targets"><span>需求覆蓋 <strong>≥ 80%</strong></span><span>平均通勤 <strong>≤ 30 分</strong></span><span>營運預算 <strong>≤ $12,000</strong></span></div></div>
       <div class="section-label"><span>01</span> 選擇路線走向</div>
       <div class="route-options" role="group" aria-label="路線走向">
         <button class="route-option selected" data-route="cross"><span class="route-icon cross-icon">┼</span><b>東西幹線</b><small>穿越商業核心</small></button>
@@ -58,6 +59,8 @@
   <section class="results" id="results" aria-live="polite" hidden>
     <div class="results-heading"><div><p class="eyebrow">模擬報告 · 07:30–09:00</p><h2 id="resultTitle">城市開始運轉</h2></div><button class="close-results" id="closeResults" aria-label="關閉模擬報告">×</button></div>
     <div class="metric-grid"><article><span>成功抵達</span><strong id="arrivals">—</strong><small>通勤乘客</small></article><article><span>平均通勤時間</span><strong id="travelTime">—</strong><small>分鐘 / 人</small></article><article><span>平均滿載率</span><strong id="occupancy">—</strong><small>車廂使用率</small></article><article><span>尖峰營運成本</span><strong id="resultCost">—</strong><small>預算使用狀況</small></article></div>
+    <div class="score-banner"><div><span>本次評分</span><strong id="scoreValue">—</strong><small>/ 100</small></div><strong class="grade" id="gradeValue">待評分</strong></div>
+    <ul class="goal-checks"><li id="goalCoverage">需求覆蓋達到 80%</li><li id="goalTime">平均通勤時間不超過 30 分鐘</li><li id="goalBudget">營運成本不超過 $12,000</li></ul>
     <p class="result-note" id="resultNote"></p>
   </section>
   <footer><span>城際計畫 <i>·</i> 都市交通規劃遊戲</span><span>每條路線，都讓城市更近一點。</span></footer>
