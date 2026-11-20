@@ -8,9 +8,9 @@ pattern.forEach((row, y) => [...row].forEach((tile, x) => {
   grid.append(block);
 }));
 const routes = {
-  cross: { name: '東西幹線', points: [[12,48],[30,48],[50,48],[70,48],[88,48]], stops: ['西區公園','文創園區','市政中心','港灣市場','東門轉運站'], demand: [190,180,560,240,310] },
-  north: { name: '南北幹線', points: [[49,15],[49,31],[49,48],[49,66],[49,83]], stops: ['北岸站','北門里','市政中心','南岸公園','南站'], demand: [420,260,560,210,390] },
-  loop: { name: '環狀線', points: [[19,25],[42,16],[72,21],[84,47],[76,72],[52,83],[27,73],[15,50]], stops: ['北岸站','文創園區','東門轉運站','港灣市場','南站','南岸公園','西區公園','河岸公園'], demand: [420,180,310,240,390,210,190,180] }
+  cross: { name: '東西幹線', points: [[12,48],[30,48],[50,48],[70,48],[88,48]], stops: ['西區公園','文創園區','市政中心','港灣市場','東門轉運站'], od: [[0,55,110,75,80],[45,0,100,55,60],[95,105,0,110,130],[70,65,100,0,90],[80,75,125,90,0]] },
+  north: { name: '南北幹線', points: [[49,15],[49,31],[49,48],[49,66],[49,83]], stops: ['北岸站','北門里','市政中心','南岸公園','南站'], od: [[0,50,130,65,95],[45,0,90,45,65],[110,80,0,150,170],[60,45,125,0,110],[90,60,160,100,0]] },
+  loop: { name: '環狀線', points: [[19,25],[42,16],[72,21],[84,47],[76,72],[52,83],[27,73],[15,50]], stops: ['北岸站','文創園區','東門轉運站','港灣市場','南站','南岸公園','西區公園','河岸公園'], od: [[0,45,90,40,25,20,25,20],[35,0,65,55,30,25,25,20],[85,55,0,75,40,35,45,30],[35,60,65,0,60,35,25,45],[30,35,45,50,0,65,40,45],[25,20,35,35,70,0,50,40],[25,30,50,30,40,55,0,60],[20,20,25,50,50,45,65,0]] }
 };
 const stopsLayer = document.querySelector('#stopsLayer');
 const routePath = document.querySelector('#routePath');
@@ -25,6 +25,8 @@ let route = 'cross';
 let buses = 6;
 let activeStops = new Set([0,1,2,3,4]);
 const fmt = value => '$' + Math.round(value).toLocaleString('en-US');
+const totalTrips = matrix => matrix.flat().reduce((sum, trips) => sum + trips, 0);
+const reachableTrips = routeData => routeData.od.reduce((sum, row, origin) => sum + row.reduce((rowSum, trips, destination) => rowSum + (activeStops.has(origin) && activeStops.has(destination) ? trips : 0), 0), 0);
 const hideResults = () => { document.querySelector('#results').hidden = true; };
 const pointId = (point) => `${Math.round(point[0]*10)},${Math.round(point[1]*6)}`;
 function updateCost() {
@@ -61,9 +63,9 @@ function renderStops() {
     });
     stopsLayer.append(button);
   });
-  const served = points.reduce((sum, _, index) => sum + (activeStops.has(index) ? routes[route].demand[index] : 0), 0);
+  const served = reachableTrips(routes[route]);
   document.querySelector('#stopCount').textContent = `${activeStops.size} 個站點`;
-  document.querySelector('#servedDemand').textContent = `涵蓋約 ${served.toLocaleString('zh-TW')} 位通勤居民`;
+  document.querySelector('#servedDemand').textContent = `可接通約 ${served.toLocaleString('zh-TW')} 趟通勤行程`;
   routeSvg.dataset.route = route;
 }
 const options = [...document.querySelectorAll('.route-option')];
@@ -82,12 +84,22 @@ document.querySelector('#busMinus').addEventListener('click', () => { hideResult
 document.querySelector('#busPlus').addEventListener('click', () => { hideResults(); buses = Math.min(12, buses + 1); busCountEl.textContent = buses; updateCost(); });
 document.querySelector('#simulateButton').addEventListener('click', () => {
   const gap = Number(headway.value);
-  const routeFactor = route === 'cross' ? 1 : route === 'north' ? .92 : .83;
-  const totalDemand = routes[route].demand.reduce((sum, value) => sum + value, 0);
-  const served = routes[route].points.reduce((sum, _, index) => sum + (activeStops.has(index) ? routes[route].demand[index] : 0), 0);
+  const routeData = routes[route];
+  const totalDemand = totalTrips(routeData.od);
+  const served = reachableTrips(routeData);
   const capacity = buses * (90 / gap) * 40;
-  const arrivals = Math.min(served, Math.round((served * .56 + capacity * .58) * routeFactor));
-  const travel = Math.round((18 + gap * .72 + activeStops.size * 1.15 + (route === 'loop' ? 3 : 0) - Math.min(3, buses / 4)) * 10) / 10;
+  const arrivals = Math.min(served, capacity);
+  let weightedHops = 0;
+  let rideDemand = 0;
+  routeData.od.forEach((row, origin) => row.forEach((trips, destination) => {
+    if (!trips || !activeStops.has(origin) || !activeStops.has(destination)) return;
+    const delta = Math.abs(origin - destination);
+    const hops = route === 'loop' ? Math.min(delta, routeData.stops.length - delta) : delta;
+    weightedHops += trips * hops;
+    rideDemand += trips;
+  }));
+  const averageHops = rideDemand ? weightedHops / rideDemand : 0;
+  const travel = Math.round((10 + gap * .5 + averageHops * 4 + activeStops.size * .35) * 10) / 10;
   const occupancy = Math.min(99, Math.round(arrivals / Math.max(1, capacity) * 100));
   const cost = (buses * 900) + (12000 / gap) * 1.2 + activeStops.size * 110;
   const coverage = arrivals / totalDemand;
@@ -111,7 +123,7 @@ document.querySelector('#simulateButton').addEventListener('click', () => {
   document.querySelector('#goalBudget').classList.toggle('passed', budgetPassed);
   document.querySelector('#resultTitle').textContent = passed ? '任務達成！城市順暢運轉' : '尖峰模擬完成';
   const gaps = [];
-  if (!coveragePassed) gaps.push(`需求覆蓋 ${Math.round(coverage * 100)}%，低於 80%`);
+  if (!coveragePassed) gaps.push(`行程覆蓋 ${Math.round(coverage * 100)}%，低於 80%`);
   if (!timePassed) gaps.push(`平均通勤 ${travel} 分鐘，超過 30 分鐘`);
   if (!budgetPassed) gaps.push(`成本 ${fmt(cost)}，超出預算`);
   document.querySelector('#resultNote').textContent = gaps.length ? `${gaps.join('；')}。調整路線、站點或班次，再試一次。` : '三項關卡目標都已達成。你可以繼續調整方案，看看能否用更低成本維持服務。';
