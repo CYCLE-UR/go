@@ -28,7 +28,7 @@
         <div class="map-label label-south">南站生活圈 <span>住 940</span></div>
         <div class="river"><span>青河</span></div>
         <div class="city-grid" id="cityGrid" role="img" aria-label="城市道路、街區與公車路線示意圖"></div>
-        <div class="station station-a"><i></i>北岸站</div><div class="station station-b"><i></i>市政中心</div><div class="station station-c"><i></i>南站</div>
+        <svg class="route-svg" id="routeSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><polyline id="routePath" points=""></polyline></svg><div class="stops-layer" id="stopsLayer" aria-label="地圖站點，可切換停靠"></div>
         <div class="map-legend"><span><i class="legend-route"></i>規劃路線</span><span><i class="legend-stop"></i>公車站</span><span><i class="legend-demand"></i>通勤熱區</span></div>
         <div class="north-arrow">N <span>↑</span></div>
       </div>
@@ -43,8 +43,8 @@
         <button class="route-option" data-route="north"><span class="route-icon north-icon">↕</span><b>南北幹線</b><small>串聯住宅與車站</small></button>
         <button class="route-option" data-route="loop"><span class="route-icon loop-icon">⟳</span><b>環狀線</b><small>連接主要生活圈</small></button>
       </div>
-      <div class="section-label"><span>02</span> 調整營運設定</div>
-      <label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
+      <div class="section-label"><span>02</span> 設定停靠站 <small class="section-hint">點擊地圖站牌切換停靠</small></div>
+      <div class="stop-summary"><span>目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand">涵蓋約 1,480 位通勤居民</span></div><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
       <input id="headway" type="range" min="4" max="20" value="8" step="2">
       <div class="range-labels"><span>密集班次</span><span>節省成本</span></div>
       <div class="setting-row"><div><b>配置車輛</b><small>每輛車可載 40 人</small></div><div class="stepper"><button id="busMinus" aria-label="減少車輛">−</button><strong id="busCount">6</strong><button id="busPlus" aria-label="增加車輛">+</button></div></div>
