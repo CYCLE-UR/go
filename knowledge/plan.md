@@ -8,10 +8,10 @@
 
 ## 目前狀態
 
-- 階段：可操作的靜態 Web 原型已完成，首版採固定區域關卡。
+- 階段：首版固定區域原型已部署至 GitHub Pages，正式站可公開使用。
 - 玩家可切換三種預設路線，編輯各站是否停靠，並即時查看路線、站點數、涵蓋需求與成本。
 - 玩家可調整公車班距與車輛數，執行早晨尖峰模擬並查看服務結果及關卡評分。
-- GitHub Actions workflow 已設定推送 `main` 時部署 `site/`；repository 尚未連線，尚未能推送或發布。
+- GitHub repository：[`CYCLE-UR/go`](https://github.com/CYCLE-UR/go)；正式網站：[cycle-ur.github.io/go](https://cycle-ur.github.io/go/)。推送 `main` 時 GitHub Actions 會檢查並部署 `site/`，最近部署成功。
 - 地圖路網及模擬仍為概念性簡化，不可視為真實交通預測。
 
 ## 路線圖
@@ -36,12 +36,12 @@
 
 ### 待完成
 
-#### 1. GitHub 建庫與發布
+#### 1. GitHub 建庫與發布（已完成）
 
-- [ ] 連結 GitHub 帳戶並建立遠端 repository。
-- [ ] 推送本地 `main` 分支。
-- [ ] 設定 GitHub Pages 使用 GitHub Actions 作為部署來源。
-- [ ] 檢查 Actions 執行結果並記錄正式網站網址。
+- [x] 建立遠端 repository `CYCLE-UR/go`。
+- [x] 推送本地 `main` 分支並保持與 `origin/main` 同步。
+- [x] 設定 GitHub Pages 使用 GitHub Actions 作為部署來源。
+- [x] 檢查 Actions 成功部署，並確認正式網站回應及模擬互動正常。
 
 #### 2. 交通路網與玩法規則
 
@@ -62,7 +62,7 @@
 #### 4. 品質與可用性
 
 - [ ] 完成手機與常見桌面尺寸的互動檢查。
-- [ ] 檢查鍵盤操作、語意標籤與色彩對比。
+- [ ] 系統性檢查鍵盤操作、語意標籤與色彩對比；正式站已可用螢幕閱讀器辨識主要控制項並執行模擬。
 - [x] 在 GitHub Actions 加入 JavaScript 語法與靜態網站連結檢查。
 
 ## 首版完成標準

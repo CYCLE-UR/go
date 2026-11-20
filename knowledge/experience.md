@@ -2,6 +2,19 @@
 
 這份文件記錄已在本專案實作中驗證、值得後續沿用的做法。暫時性原型假設與簡化模型會標示適用範圍，不能直接視為正式交通模型。
 
+## 2026-11-20：首次 GitHub Pages 部署前初始化 Pages
+
+### 做法與驗證
+
+- 新 repository 即使已提交 GitHub Actions 部署 workflow，Pages 服務仍需先建立並選擇 `workflow` 作為建置來源；否則 `actions/configure-pages` 會因 Pages 尚未啟用而失敗。
+- 透過 GitHub Pages API 初始化 repository 設定，再重跑部署工作流程。之後 configure、靜態檢查、artifact 上傳和 deploy 工作皆成功；正式網址 `https://cycle-ur.github.io/go/` 回應 HTTP 200，並在瀏覽器完成一輪模擬。
+- 本次首跑失敗的原因是 Pages 尚未啟用，不是網站內容或 workflow 語法錯誤。使用 `GITHUB_TOKEN` 時，不能直接假設 `configure-pages` 能替 repository 開啟 Pages。
+
+### 未來可使用範圍
+
+- 適用於新建、從未發布過 Pages 的 repository。部署前先確認 Pages 已選擇 GitHub Actions；若首次執行仍失敗，檢查 Pages 啟用狀態和 action 訊息，再重跑 workflow。
+- 其他 repo 的 API 權限、政策和帳戶限制可能不同，依 GitHub 官方設定和錯誤訊息處理，不要把本次初始化步驟當成所有 repository 都需要重複執行。
+
 ## 2026-11-20：用固定關卡先驗證路線與服務範圍
 
 ### 做法
