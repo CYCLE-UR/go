@@ -4,7 +4,7 @@
 
 ## 本地預覽
 
-直接以瀏覽器開啟 `site/index.html` 即可操作目前的靜態原型；不需安裝相依套件。
+可直接以瀏覽器開啟 `site/index.html` 操作靜態原型；若要驗證書籤式規劃保存，請用本機 HTTP 伺服器預覽，例如 `python -m http.server 4173 --directory site`。不需安裝相依套件。
 
 ## GitHub Pages 部署
 

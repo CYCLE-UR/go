@@ -24,6 +24,29 @@ const budget = 12000;
 let route = 'cross';
 let buses = 6;
 let activeStops = new Set([0,1,2,3,4]);
+function restorePlan() {
+  try {
+    const serialized = new URLSearchParams(location.search).get('plan');
+    const saved = serialized ? JSON.parse(serialized) : null;
+    if (!saved || !routes[saved.route]) return;
+    route = saved.route;
+    buses = Math.max(2, Math.min(12, Number(saved.buses) || 6));
+    const gap = Number(saved.headway);
+    if ([4,6,8,10,12,14,16,18,20].includes(gap)) headway.value = String(gap);
+    if (Array.isArray(saved.stops)) {
+      activeStops = new Set(saved.stops.filter(index => Number.isInteger(index) && index >= 0 && index < routes[route].points.length));
+      if (activeStops.size < 2) activeStops = new Set([0, routes[route].points.length - 1]);
+    }
+  } catch { /* Invalid or missing URL state falls back to the default plan. */ }
+}
+function savePlan() {
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set('plan', JSON.stringify({ route, buses, headway: Number(headway.value), stops: [...activeStops] }));
+    history.replaceState(null, '', url);
+  } catch { /* The planner remains usable if URL state cannot be updated. */ }
+}
+restorePlan();
 const fmt = value => '$' + Math.round(value).toLocaleString('en-US');
 const totalTrips = matrix => matrix.flat().reduce((sum, trips) => sum + trips, 0);
 const reachableTrips = routeData => routeData.od.reduce((sum, row, origin) => sum + row.reduce((rowSum, trips, destination) => rowSum + (activeStops.has(origin) && activeStops.has(destination) ? trips : 0), 0), 0);
@@ -60,6 +83,7 @@ function renderStops() {
       } else activeStops.add(index);
       renderStops();
       updateCost();
+      savePlan();
     });
     stopsLayer.append(button);
   });
@@ -78,10 +102,11 @@ options.forEach(button => button.addEventListener('click', () => {
   if (activeStops.size < 2) activeStops = new Set([0, max - 1]);
   renderStops();
   updateCost();
+  savePlan();
 }));
-headway.addEventListener('input', () => { hideResults(); headwayValue.textContent = headway.value; updateCost(); });
-document.querySelector('#busMinus').addEventListener('click', () => { hideResults(); buses = Math.max(2, buses - 1); busCountEl.textContent = buses; updateCost(); });
-document.querySelector('#busPlus').addEventListener('click', () => { hideResults(); buses = Math.min(12, buses + 1); busCountEl.textContent = buses; updateCost(); });
+headway.addEventListener('input', () => { hideResults(); headwayValue.textContent = headway.value; updateCost(); savePlan(); });
+document.querySelector('#busMinus').addEventListener('click', () => { hideResults(); buses = Math.max(2, buses - 1); busCountEl.textContent = buses; updateCost(); savePlan(); });
+document.querySelector('#busPlus').addEventListener('click', () => { hideResults(); buses = Math.min(12, buses + 1); busCountEl.textContent = buses; updateCost(); savePlan(); });
 document.querySelector('#simulateButton').addEventListener('click', () => {
   const gap = Number(headway.value);
   const routeData = routes[route];
@@ -134,11 +159,15 @@ document.querySelector('#resetButton').addEventListener('click', () => {
   route = 'cross'; buses = 6; headway.value = 8; headwayValue.textContent = '8'; busCountEl.textContent = '6'; activeStops = new Set([0,1,2,3,4]);
   options.forEach(item => item.classList.toggle('selected', item.dataset.route === route));
   document.querySelector('#results').hidden = true;
-  renderStops(); updateCost();
+  renderStops(); updateCost(); savePlan();
 });
 document.querySelector('#closeResults').addEventListener('click', () => { document.querySelector('#results').hidden = true; });
 const help = document.querySelector('#helpDialog');
 document.querySelector('#helpButton').addEventListener('click', () => help.showModal());
 document.querySelector('#closeHelp').addEventListener('click', () => help.close());
 document.querySelector('#gotIt').addEventListener('click', () => help.close());
+if (location.protocol === 'file:') document.querySelector('#saveHint').textContent = '使用網站網址或本機 HTTP 預覽，才能保存與分享規劃。';
+options.forEach(item => item.classList.toggle('selected', item.dataset.route === route));
+headwayValue = headway.value;
+busCountEl.textContent = buses;
 renderStops(); updateCost();
