@@ -77,8 +77,8 @@ function renderStops() {
   routeSvg.replaceChildren();
   activeRoutes.forEach(key => {
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-    const selectedPoints = routes[key].points.filter((_, index) => stopPlans[key].has(index));
-    line.setAttribute('points', selectedPoints.map(p => pointId(p).replace(',', ' ')).join(' '));
+    const routePoints = routes[key].points;
+    line.setAttribute('points', routePoints.map(p => pointId(p).replace(',', ' ')).join(' '));
     line.setAttribute('class', `transit-line ${key}${key === route ? ' current' : ''}`);
     routeSvg.append(line);
   });
