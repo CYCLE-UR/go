@@ -40,15 +40,15 @@
       <div class="goal-card"><div class="goal-card-title"><span>本關任務</span><b>河岸新城尖峰改善</b></div><div class="goal-targets"><span>行程覆蓋 <strong>≥ 80%</strong></span><span>平均通勤 <strong>≤ 30 分</strong></span><span>營運預算 <strong>≤ $12,000</strong></span></div></div>
       <div class="section-label"><span>01</span> 選擇路線走向</div>
       <div class="route-options" role="group" aria-label="路線走向">
-        <button class="route-option selected" data-route="cross"><span class="route-icon cross-icon">┼</span><b>東西幹線</b><small>穿越商業核心</small></button>
-        <button class="route-option" data-route="north"><span class="route-icon north-icon">↕</span><b>南北幹線</b><small>串聯住宅與車站</small></button>
-        <button class="route-option" data-route="loop"><span class="route-icon loop-icon">⟳</span><b>環狀線</b><small>連接主要生活圈</small></button>
+        <div class="route-option selected included" data-route="cross"><button class="route-select" type="button" data-route-select="cross"><span class="route-icon cross-icon">┼</span><b>東西幹線</b><small>穿越商業核心</small></button><button class="route-toggle" type="button" data-route-toggle="cross" aria-pressed="true">已納入</button></div>
+        <div class="route-option" data-route="north"><button class="route-select" type="button" data-route-select="north"><span class="route-icon north-icon">↕</span><b>南北幹線</b><small>串聯住宅與車站</small></button><button class="route-toggle" type="button" data-route-toggle="north" aria-pressed="false">加入規劃</button></div>
+        <div class="route-option" data-route="loop"><button class="route-select" type="button" data-route-select="loop"><span class="route-icon loop-icon">⟳</span><b>環狀線</b><small>連接主要生活圈</small></button><button class="route-toggle" type="button" data-route-toggle="loop" aria-pressed="false">加入規劃</button></div>
       </div>
       <div class="section-label"><span>02</span> 設定停靠站 <small class="section-hint">點擊地圖站牌切換停靠</small></div>
-      <div class="stop-summary"><span>目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand">可接通約 1,715 趟通勤行程</span></div><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
+      <div class="stop-summary"><span id="selectedRouteStatus">目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand">可接通約 1,715 趟通勤行程</span></div><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
       <input id="headway" type="range" min="4" max="20" value="8" step="2">
       <div class="range-labels"><span>密集班次</span><span>節省成本</span></div>
-      <div class="setting-row"><div><b>配置車輛</b><small>每輛車可載 40 人</small></div><div class="stepper"><button id="busMinus" aria-label="減少車輛">−</button><strong id="busCount">6</strong><button id="busPlus" aria-label="增加車輛">+</button></div></div>
+      <div class="setting-row"><div><b>每線配置車輛</b><small>每輛車可載 40 人</small></div><div class="stepper"><button id="busMinus" aria-label="減少車輛">−</button><strong id="busCount">6</strong><button id="busPlus" aria-label="增加車輛">+</button></div></div>
       <div class="budget-card"><span>預估營運成本</span><strong id="costValue">$8,400</strong><small>本次尖峰時段 · 預算 $12,000</small><div class="budget-bar"><i id="budgetBar"></i></div></div>
       <button class="simulate-button" id="simulateButton"><span>▶</span> 開始尖峰模擬 <i>→</i></button>
       <button class="reset-button" id="resetButton">重設規劃</button>
