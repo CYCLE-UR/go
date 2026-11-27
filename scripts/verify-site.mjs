@@ -47,6 +47,8 @@ assert.equal(fullCoverage.servedZoneIndices.length, 2);
 const partialCoverage = evaluateDemand(demandNetwork, sampleZones, sampleOd, new Set([2]), 8);
 assert.equal(partialCoverage.servedTrips, 0, 'a zone outside the remaining stops’ walking radius is unserved');
 assert.equal(partialCoverage.servedZoneIndices.length, 1);
+const candidateCoverage = evaluateDemand(demandNetwork, sampleZones, sampleOd, new Set([0, 1]), 8);
+assert.equal(candidateCoverage.servedTrips, 70, 'adding an intermediate stop restores a reachable OD connection');
 for (const [key, route] of Object.entries(routes)) {
   const model = expandRouteData(route);
   const expectedNodeCount = route.points.length * 2 - (route.loop ? 0 : 1);
