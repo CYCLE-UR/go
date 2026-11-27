@@ -1,5 +1,5 @@
 import { createRouteNetwork, evaluateDemand } from './network.js';
-import { routes, walkingRadius } from './level.js';
+import { expandRouteData, migrateStopIndices, routes, walkingRadius } from './level.js';
 
 const grid = document.querySelector('#cityGrid');
 const pattern = ['..p.....','.##.#...','........','####....','.p.####.','....#p..'];
@@ -10,9 +10,11 @@ pattern.forEach((row, y) => [...row].forEach((tile, x) => {
   block.style.gridColumn = x + 1;
   grid.append(block);
 }));
-const networks = Object.fromEntries(Object.entries(routes).map(([key, routeData]) => [key, createRouteNetwork(routeData.points, { loop: routeData.loop })]));
+const routeModels = Object.fromEntries(Object.entries(routes).map(([key, routeData]) => [key, expandRouteData(routeData)]));
+const networks = Object.fromEntries(Object.entries(routeModels).map(([key, routeData]) => [key, createRouteNetwork(routeData.points, { loop: routeData.loop })]));
 const stopsLayer = document.querySelector('#stopsLayer');
 const demandLayer = document.querySelector('#demandLayer');
+const addStopButton = document.querySelector('#addStopButton');
 const routeSvg = document.querySelector('#routeSvg');
 const headway = document.querySelector('#headway');
 const headwayValue = document.querySelector('#headwayValue');
@@ -22,23 +24,24 @@ const budgetBar = document.querySelector('#budgetBar');
 const budget = 12000;
 let route = 'cross';
 let buses = 6;
-let stopPlans = { cross: new Set([0,1,2,3,4]), north: new Set([0,1,2,3,4]), loop: new Set([0,1,2,3,4,5,6,7]) };
+let stopPlans = Object.fromEntries(Object.entries(routeModels).map(([key, routeData]) => [key, new Set(routeData.defaultStopIndices)]));
 let activeStops = stopPlans.cross;
 let activeRoutes = new Set(['cross']);
+let showCandidateStops = false;
 function restorePlan() {
   try {
     const serialized = new URLSearchParams(location.search).get('plan');
     const saved = serialized ? JSON.parse(serialized) : null;
-    if (!saved || !routes[saved.route]) return;
+    if (!saved || !routeModels[saved.route]) return;
     route = saved.route;
     if (Array.isArray(saved.activeRoutes)) {
-      activeRoutes = new Set(saved.activeRoutes.filter(key => routes[key]));
+      activeRoutes = new Set(saved.activeRoutes.filter(key => routeModels[key]));
       if (!activeRoutes.size) activeRoutes.add(route);
     } else activeRoutes = new Set([route]);
     if (saved.stopPlans && typeof saved.stopPlans === 'object') {
       Object.entries(saved.stopPlans).forEach(([key, indices]) => {
-        if (!routes[key] || !Array.isArray(indices)) return;
-        const valid = new Set(indices.filter(index => Number.isInteger(index) && index >= 0 && index < routes[key].points.length));
+        if (!routeModels[key] || !Array.isArray(indices)) return;
+        const valid = migrateStopIndices(indices, saved.version, routeModels[key].points.length);
         if (valid.size >= 2) stopPlans[key] = valid;
       });
     }
@@ -46,7 +49,7 @@ function restorePlan() {
     const gap = Number(saved.headway);
     if ([4,6,8,10,12,14,16,18,20].includes(gap)) headway.value = String(gap);
     if (Array.isArray(saved.stops)) {
-      const valid = new Set(saved.stops.filter(index => Number.isInteger(index) && index >= 0 && index < routes[route].points.length));
+      const valid = migrateStopIndices(saved.stops, saved.version, routeModels[route].points.length);
       if (valid.size >= 2) stopPlans[route] = valid;
     }
     activeStops = stopPlans[route];
@@ -55,13 +58,13 @@ function restorePlan() {
 function savePlan() {
   try {
     const url = new URL(location.href);
-    url.searchParams.set('plan', JSON.stringify({ route, buses, headway: Number(headway.value), activeRoutes: [...activeRoutes], stopPlans: Object.fromEntries(Object.entries(stopPlans).map(([key, stops]) => [key, [...stops]])) }));
+    url.searchParams.set('plan', JSON.stringify({ version: 2, route, buses, headway: Number(headway.value), activeRoutes: [...activeRoutes], stopPlans: Object.fromEntries(Object.entries(stopPlans).map(([key, stops]) => [key, [...stops]])) }));
     history.replaceState(null, '', url);
   } catch { /* The planner remains usable if URL state cannot be updated. */ }
 }
 restorePlan();
 const fmt = value => '$' + Math.round(value).toLocaleString('en-US');
-const analyzeRouteDemand = key => evaluateDemand(networks[key], routes[key].zones, routes[key].od, stopPlans[key], walkingRadius);
+const analyzeRouteDemand = key => evaluateDemand(networks[key], routeModels[key].zones, routeModels[key].od, stopPlans[key], walkingRadius);
 const hideResults = () => { document.querySelector('#results').hidden = true; };
 const pointId = (point) => `${Math.round(point[0]*10)},${Math.round(point[1]*6)}`;
 function updateCost() {
@@ -72,28 +75,33 @@ function updateCost() {
   document.querySelector('#budgetLabel').textContent = fmt(Math.max(0, budget - cost));
 }
 function renderStops() {
-  const points = routes[route].points;
+  const focusedStopIndex = document.activeElement?.dataset.stopIndex ?? null;
+  const points = routeModels[route].points;
   routeSvg.replaceChildren();
   activeRoutes.forEach(key => {
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-    const routePoints = routes[key].loop ? [...routes[key].points, routes[key].points[0]] : routes[key].points;
+    const routePoints = routeModels[key].loop ? [...routeModels[key].points, routeModels[key].points[0]] : routeModels[key].points;
     line.setAttribute('points', routePoints.map(p => pointId(p).replace(',', ' ')).join(' '));
     line.setAttribute('class', `transit-line ${key}${key === route ? ' current' : ''}`);
     routeSvg.append(line);
   });
   stopsLayer.replaceChildren();
-  stopsLayer.setAttribute('aria-label', `${routes[route].name}停靠站`);
+  stopsLayer.setAttribute('aria-label', `${routeModels[route].name}停靠站`);
   points.forEach((point, index) => {
-    const button = document.createElement('button');
     const enabled = activeStops.has(index);
+    const candidate = index % 2 === 1;
+    if (candidate && !enabled && !showCandidateStops) return;
+    const button = document.createElement('button');
     button.type = 'button';
-    button.className = `station${enabled ? ' active' : ''}`;
+    button.className = `station${enabled ? ' active' : ''}${candidate ? ' candidate' : ''}`;
+    button.dataset.stopIndex = String(index);
     button.style.left = `${point[0]}%`;
     button.style.top = `${point[1]}%`;
     button.setAttribute('aria-pressed', String(enabled));
-    button.setAttribute('aria-label', `${enabled ? '取消' : '新增'}停靠：${routes[route].stops[index]}`);
-    button.title = `${routes[route].stops[index]} · ${enabled ? '點擊取消停靠' : '點擊新增停靠'}`;
-    button.innerHTML = `<i></i><span>${routes[route].stops[index]}</span>`;
+    button.setAttribute('aria-label', `${enabled ? '取消' : '新增'}停靠：${routeModels[route].stops[index]}`);
+    button.title = `${routeModels[route].stops[index]} · ${enabled ? '點擊取消停靠' : '點擊新增停靠'}`;
+    const visibleName = candidate ? (enabled ? '加站' : '+') : routeModels[route].stops[index];
+    button.innerHTML = `<i></i><span>${visibleName}</span>`;
     button.addEventListener('click', () => {
       hideResults();
       if (activeStops.has(index)) {
@@ -108,7 +116,7 @@ function renderStops() {
   });
   const demand = analyzeRouteDemand(route);
   demandLayer.replaceChildren();
-  routes[route].zones.forEach(([x, y], index) => {
+  routeModels[route].zones.forEach(([x, y], index) => {
     const zone = document.createElement('span');
     const covered = demand.servedZoneIndices.includes(index);
     zone.className = `demand-zone${covered ? ' covered' : ''}`;
@@ -121,7 +129,21 @@ function renderStops() {
   document.querySelector('#stopCount').textContent = `${activeStops.size} 個站點`;
   document.querySelector('#servedDemand').textContent = `步行服務 ${demand.servedZoneIndices.length}/${demand.totalZones} 區 · 可接通約 ${demand.servedTrips.toLocaleString('zh-TW')} 趟行程`;
   routeSvg.dataset.route = route;
+  if (focusedStopIndex !== null) {
+    const focusedButton = [...stopsLayer.querySelectorAll('.station')].find(button => button.dataset.stopIndex === focusedStopIndex);
+    if (focusedButton) focusedButton.focus();
+    else addStopButton.focus();
+  }
 }
+function syncAddStopButton() {
+  addStopButton.setAttribute('aria-pressed', String(showCandidateStops));
+  addStopButton.textContent = showCandidateStops ? '完成新增站點' : '＋ 新增站點';
+}
+addStopButton.addEventListener('click', () => {
+  showCandidateStops = !showCandidateStops;
+  syncAddStopButton();
+  renderStops();
+});
 const options = [...document.querySelectorAll('.route-option')];
 const routeSelectButtons = [...document.querySelectorAll('[data-route-select]')];
 const routeToggleButtons = [...document.querySelectorAll('[data-route-toggle]')];
@@ -141,6 +163,8 @@ function syncRouteCards() {
 routeSelectButtons.forEach(button => button.addEventListener('click', () => {
   hideResults();
   route = button.dataset.routeSelect;
+  showCandidateStops = false;
+  syncAddStopButton();
   activeStops = stopPlans[route];
   syncRouteCards();
   renderStops();
@@ -205,7 +229,9 @@ document.querySelector('#simulateButton').addEventListener('click', () => {
 });
 document.querySelector('#resetButton').addEventListener('click', () => {
   route = 'cross'; buses = 6; headway.value = 8; headwayValue.textContent = '8'; busCountEl.textContent = '6';
-  stopPlans = { cross: new Set([0,1,2,3,4]), north: new Set([0,1,2,3,4]), loop: new Set([0,1,2,3,4,5,6,7]) };
+  stopPlans = Object.fromEntries(Object.entries(routeModels).map(([key, routeData]) => [key, new Set(routeData.defaultStopIndices)]));
+  showCandidateStops = false;
+  syncAddStopButton();
   activeRoutes = new Set(['cross']); activeStops = stopPlans.cross;
   syncRouteCards();
   document.querySelector('#results').hidden = true;
@@ -218,6 +244,7 @@ document.querySelector('#closeHelp').addEventListener('click', () => help.close(
 document.querySelector('#gotIt').addEventListener('click', () => help.close());
 if (location.protocol === 'file:') document.querySelector('#saveHint').textContent = '使用網站網址或本機 HTTP 預覽，才能保存與分享規劃。';
 syncRouteCards();
+syncAddStopButton();
 headwayValue.textContent = headway.value;
 busCountEl.textContent = buses;
 renderStops(); updateCost();

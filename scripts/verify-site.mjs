@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRouteNetwork, evaluateDemand, shortestPath } from '../site/network.js';
-import { routes, walkingRadius } from '../site/level.js';
+import { expandRouteData, migrateStopIndices, routes, walkingRadius } from '../site/level.js';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -23,6 +23,8 @@ for (const match of html.matchAll(/(?:src|href)="\.\/([^\"]+)"/g)) {
   assert.ok(existsSync(assetPath), `Referenced site asset is missing: ${match[1]}`);
 }
 assert.match(app, /from '\.\/network\.js'/, 'app.js imports the route network module');
+assert.match(app, /from '\.\/level\.js'/, 'app.js imports the fixed route and demand data');
+assert.match(app, /focusedButton\.focus\(\)/, 'station updates preserve keyboard focus');
 for (const match of app.matchAll(/from '\.\/([^']+\.js)'/g)) assert.ok(existsSync(path.join(siteDir, match[1])), `Module import is missing: ${match[1]}`);
 assert.match(networkScript, /export function createRouteNetwork/, 'network.js exposes route graph construction');
 assert.match(html, /href="#plannerPanel"/, 'keyboard users can skip to the planner');
@@ -46,11 +48,19 @@ const partialCoverage = evaluateDemand(demandNetwork, sampleZones, sampleOd, new
 assert.equal(partialCoverage.servedTrips, 0, 'a zone outside the remaining stops’ walking radius is unserved');
 assert.equal(partialCoverage.servedZoneIndices.length, 1);
 for (const [key, route] of Object.entries(routes)) {
-  const network = createRouteNetwork(route.points, { loop: route.loop });
-  const analysis = evaluateDemand(network, route.zones, route.od, new Set(route.points.map((_, index) => index)), walkingRadius);
+  const model = expandRouteData(route);
+  const expectedNodeCount = route.points.length * 2 - (route.loop ? 0 : 1);
+  assert.equal(model.points.length, expectedNodeCount, `${key} route has one candidate node per road segment`);
+  assert.equal(model.defaultStopIndices.length, route.stops.length, `${key} keeps existing stops as the defaults`);
+  assert.ok(model.defaultStopIndices.every(index => index % 2 === 0), `${key} default stops stay in route order`);
+  assert.deepEqual(model.points[1], [(route.points[0][0] + route.points[1][0]) / 2, (route.points[0][1] + route.points[1][1]) / 2], `${key} candidate stations sit at road segment midpoints`);
+  const network = createRouteNetwork(model.points, { loop: model.loop });
+  const analysis = evaluateDemand(network, model.zones, model.od, new Set(model.defaultStopIndices), walkingRadius);
   assert.equal(analysis.servedZoneIndices.length, route.zones.length, `${key} default plan walk-covers every synthetic zone`);
   assert.equal(analysis.servedTrips, analysis.totalTrips, `${key} default plan connects every synthetic OD trip`);
 }
+assert.deepEqual([...migrateStopIndices([0,1,4], 1, 9)], [0,2,8], 'legacy saved station indices migrate to expanded route nodes');
+assert.deepEqual([...migrateStopIndices([0,3,-1,12], 2, 9)], [0,3], 'current saved station indices are validated without remapping');
 
 for (const match of app.matchAll(/document\.querySelector\('#([\w-]+)'\)/g)) {
   assert.ok(idSet.has(match[1]), `app.js refers to missing element #${match[1]}`);

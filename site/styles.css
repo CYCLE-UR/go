@@ -14,3 +14,4 @@
 .river span{color:#28545b}
 .goal-checks li{color:#815243}.goal-checks li.passed,.route-toggle[aria-pressed="true"]{color:#3f704c}
 .route-svg polyline,.route-svg .transit-line.cross{stroke:#bd5634}.legend-route{background:#bd5634}
+.add-stop-button{display:block;margin:8px 0 10px auto;padding:6px 9px;border:1px solid #d8dfd2;border-radius:6px;background:#fff;color:#475348;font-size:10px;font-weight:700;cursor:pointer}.station.candidate:not(.active){width:22px;height:22px;padding:0;justify-content:center;border:1px dashed #718073;border-radius:50%;font-size:14px;font-weight:700;color:#596359;background:#fff}.station.candidate:not(.active) i{display:none}

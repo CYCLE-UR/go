@@ -46,8 +46,8 @@
         <div class="route-option" data-route="north"><button class="route-select" type="button" data-route-select="north"><span class="route-icon north-icon">↕</span><b>南北幹線</b><small>串聯住宅與車站</small></button><button class="route-toggle" type="button" data-route-toggle="north" aria-pressed="false">加入規劃</button></div>
         <div class="route-option" data-route="loop"><button class="route-select" type="button" data-route-select="loop"><span class="route-icon loop-icon">⟳</span><b>環狀線</b><small>連接主要生活圈</small></button><button class="route-toggle" type="button" data-route-toggle="loop" aria-pressed="false">加入規劃</button></div>
       </div>
-      <div class="section-label"><span>02</span> 設定停靠站 <small class="section-hint">步行服務半徑 18 地圖單位</small></div>
-      <div class="stop-summary"><span id="selectedRouteStatus">目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand" role="status" aria-live="polite">可接通約 1,715 趟通勤行程</span></div><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
+      <div class="section-label"><span>02</span> 設定停靠站 <small class="section-hint">按固定路線順序加站；步行半徑 18 地圖單位</small></div>
+      <div class="stop-summary"><span id="selectedRouteStatus">目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand" role="status" aria-live="polite">可接通約 1,715 趟通勤行程</span></div><button class="add-stop-button" id="addStopButton" type="button" aria-pressed="false" aria-controls="stopsLayer">＋ 新增站點</button><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
       <input id="headway" type="range" min="4" max="20" value="8" step="2">
       <div class="range-labels"><span>密集班次</span><span>節省成本</span></div>
       <div class="setting-row"><div><b>每線配置車輛</b><small>每輛車可載 40 人</small></div><div class="stepper"><button id="busMinus" type="button" aria-label="減少車輛">−</button><output id="busCount" aria-live="polite">6</output><button id="busPlus" type="button" aria-label="增加車輛">+</button></div></div>
@@ -66,6 +66,6 @@
     <p class="result-note" id="resultNote"></p>
   </section>
   <footer><span>城際計畫 <i>·</i> 都市交通規劃遊戲</span><span>每條路線，都讓城市更近一點。</span></footer>
-  <dialog id="helpDialog"><button class="close-results" id="closeHelp" aria-label="關閉">×</button><p class="eyebrow">遊戲指南</p><h2>讓城市順暢運轉</h2><p>選擇一條路線走向，調整公車班距與車輛數，然後開始尖峰模擬。觀察乘客抵達率、通勤時間、滿載率與營運成本，再回來調整你的規劃。</p><button class="simulate-button" id="gotIt">開始規劃 <i>→</i></button></dialog>
+  <dialog id="helpDialog"><button class="close-results" id="closeHelp" aria-label="關閉">×</button><p class="eyebrow">遊戲指南</p><h2>讓城市順暢運轉</h2><p>選擇一條路線走向，調整停靠站、班距與車輛數，再執行尖峰模擬。按「新增站點」後，可在地圖的加號位置增設中途站；停靠次序會沿固定路線排列。查看需求區服務狀況、通勤時間與成本，再調整你的規劃。</p><button class="simulate-button" id="gotIt">開始規劃 <i>→</i></button></dialog>
 </body>
 </html>
