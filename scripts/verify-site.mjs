@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { createRouteNetwork, evaluateDemand, shortestPath } from '../site/network.js';
+import { createRouteNetwork, evaluateDemand, evaluateSharedDemand, shortestPath } from '../site/network.js';
 import { expandRouteData, migrateStopIndices, routes, walkingRadius } from '../site/level.js';
 import { fileURLToPath } from 'node:url';
 
@@ -49,6 +49,15 @@ assert.equal(partialCoverage.servedTrips, 0, 'a zone outside the remaining stops
 assert.equal(partialCoverage.servedZoneIndices.length, 1);
 const candidateCoverage = evaluateDemand(demandNetwork, sampleZones, sampleOd, new Set([0, 1]), 8);
 assert.equal(candidateCoverage.servedTrips, 70, 'adding an intermediate stop restores a reachable OD connection');
+const overlappingCoverage = evaluateSharedDemand([
+  { network: demandNetwork, activeStops: new Set([0, 1, 2]) },
+  { network: demandNetwork, activeStops: new Set([0, 1, 2]) },
+], sampleZones, sampleOd, 8);
+assert.equal(overlappingCoverage.totalTrips, 70, 'shared OD demand uses one citywide denominator');
+assert.equal(overlappingCoverage.servedTrips, 70, 'overlapping routes serve each shared OD trip only once');
+assert.equal(overlappingCoverage.averageJourneyMinutes, fullCoverage.averageJourneyMinutes, 'overlapping service keeps the best journey time without duplicating trip weight');
+assert.equal(evaluateSharedDemand([], sampleZones, sampleOd, 8).servedTrips, 0, 'shared demand is unserved when no routes are active');
+assert.throws(() => evaluateSharedDemand([{ network: demandNetwork, activeStops: new Set([0, 1, 2]) }], sampleZones, sampleOd, 8, { rideMinutesPerUnit: Infinity }), /Journey time rates/, 'invalid journey time rates are rejected');
 assert.throws(() => evaluateDemand(demandNetwork, sampleZones, [[0, -1], [30, 0]], new Set([0, 1]), 8), /finite non-negative/, 'negative OD demand is rejected');
 assert.throws(() => evaluateDemand(demandNetwork, sampleZones, [[0, Number.NaN], [30, 0]], new Set([0, 1]), 8), /finite non-negative/, 'non-finite OD demand is rejected');
 assert.throws(() => evaluateDemand(demandNetwork, [[5, Infinity], [15, 5]], sampleOd, new Set([0, 1]), 8), /finite pairs/, 'invalid zone coordinates are rejected');

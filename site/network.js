@@ -43,7 +43,7 @@ export function shortestPath(network, origin, destination) {
   return { distance: distances[destination], path };
 }
 
-export function evaluateDemand(network, zones, od, activeStops, walkingRadius, { walkMinutesPerUnit = 0.28, rideMinutesPerUnit = 0.22 } = {}) {
+function validateDemand(zones, od, walkingRadius) {
   if (!Array.isArray(zones) || !Array.isArray(od) || od.length !== zones.length || od.some(row => !Array.isArray(row) || row.length !== zones.length)) {
     throw new Error('Demand matrix dimensions must match the demand zones.');
   }
@@ -54,23 +54,51 @@ export function evaluateDemand(network, zones, od, activeStops, walkingRadius, {
   if (od.some(row => row.some(trips => !Number.isFinite(trips) || trips < 0))) {
     throw new Error('OD trips must be finite non-negative numbers.');
   }
-  const access = zones.map(([x, y]) => network.nodes.flatMap(({ id, position: [stopX, stopY] }) => {
+}
+
+function routeAccess(network, zones, activeStops, walkingRadius) {
+  return zones.map(([x, y]) => network.nodes.flatMap(({ id, position: [stopX, stopY] }) => {
     if (!activeStops.has(id)) return [];
     const distance = Math.hypot(x - stopX, y - stopY);
     return distance <= walkingRadius ? [{ node: id, distance }] : [];
   }));
+}
+
+function bestJourneyMinutes(network, access, origin, destination, walkMinutesPerUnit, rideMinutesPerUnit) {
+  let best = Infinity;
+  for (const boarding of access[origin]) for (const alighting of access[destination]) {
+    if (boarding.node === alighting.node) continue;
+    const path = shortestPath(network, boarding.node, alighting.node);
+    if (!path) continue;
+    const journey = (boarding.distance + alighting.distance) * walkMinutesPerUnit + path.distance * rideMinutesPerUnit;
+    best = Math.min(best, journey);
+  }
+  return best;
+}
+
+export function evaluateDemand(network, zones, od, activeStops, walkingRadius, options = {}) {
+  return evaluateSharedDemand([{ network, activeStops }], zones, od, walkingRadius, options);
+}
+
+export function evaluateSharedDemand(routes, zones, od, walkingRadius, { walkMinutesPerUnit = 0.28, rideMinutesPerUnit = 0.22 } = {}) {
+  validateDemand(zones, od, walkingRadius);
+  if (!Number.isFinite(walkMinutesPerUnit) || walkMinutesPerUnit < 0 || !Number.isFinite(rideMinutesPerUnit) || rideMinutesPerUnit < 0) {
+    throw new Error('Journey time rates must be finite non-negative numbers.');
+  }
+  if (!Array.isArray(routes) || routes.some(route => !route || !Array.isArray(route.network?.nodes) || !Array.isArray(route.network.adjacency) || !(route.activeStops instanceof Set))) {
+    throw new Error('Shared demand requires route networks and active stop sets.');
+  }
+  const routeAccesses = routes.map(({ network, activeStops }) => ({ network, access: routeAccess(network, zones, activeStops, walkingRadius) }));
+  const covered = new Set(routeAccesses.flatMap(({ access }) => access.flatMap((stops, index) => stops.length ? [index] : [])));
   let totalTrips = 0;
   let servedTrips = 0;
   let weightedJourneyMinutes = 0;
   od.forEach((row, origin) => row.forEach((trips, destination) => {
     totalTrips += trips;
-    if (!trips || origin === destination || !access[origin].length || !access[destination].length) return;
     let bestJourney = Infinity;
-    for (const boarding of access[origin]) for (const alighting of access[destination]) {
-      if (boarding.node === alighting.node) continue;
-      const path = shortestPath(network, boarding.node, alighting.node);
-      if (!path) continue;
-      const journey = (boarding.distance + alighting.distance) * walkMinutesPerUnit + path.distance * rideMinutesPerUnit;
+    if (!trips || origin === destination) return;
+    for (const { network, access: routeStops } of routeAccesses) {
+      const journey = bestJourneyMinutes(network, routeStops, origin, destination, walkMinutesPerUnit, rideMinutesPerUnit);
       bestJourney = Math.min(bestJourney, journey);
     }
     if (!Number.isFinite(bestJourney)) return;
@@ -80,7 +108,7 @@ export function evaluateDemand(network, zones, od, activeStops, walkingRadius, {
   return {
     totalTrips,
     servedTrips,
-    servedZoneIndices: access.flatMap((stops, index) => stops.length ? [index] : []),
+    servedZoneIndices: [...covered],
     totalZones: zones.length,
     averageJourneyMinutes: servedTrips ? weightedJourneyMinutes / servedTrips : 0,
   };
