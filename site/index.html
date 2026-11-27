@@ -30,8 +30,8 @@
         <div class="map-label label-south">南站生活圈 <span>住 940</span></div>
         <div class="river"><span>青河</span></div>
         <div class="city-grid" id="cityGrid" role="img" aria-label="城市道路、街區與公車路線示意圖"></div>
-        <svg class="route-svg" id="routeSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><polyline id="routePath" points=""></polyline></svg><div class="stops-layer" id="stopsLayer" role="group" aria-label="公車停靠站"></div>
-        <div class="map-legend"><span><i class="legend-route"></i>規劃路線</span><span><i class="legend-stop"></i>公車站</span><span><i class="legend-demand"></i>通勤熱區</span></div>
+        <svg class="route-svg" id="routeSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><polyline id="routePath" points=""></polyline></svg><div class="demand-layer" id="demandLayer" aria-hidden="true"></div><div class="stops-layer" id="stopsLayer" role="group" aria-label="公車停靠站"></div>
+        <div class="map-legend"><span><i class="legend-route"></i>規劃路線</span><span><i class="legend-stop"></i>公車站</span><span><i class="legend-demand"></i>需求區（橘未服務／綠可服務）</span></div>
         <div class="north-arrow">N <span>↑</span></div>
       </div>
       <div class="map-footer"><span><b>◉</b> 城市人口 <strong>3,040</strong></span><span><b>▰</b> 可用預算 <strong id="budgetLabel">$12,000</strong></span><span><b>◷</b> 尖峰時段 <strong>07:30–09:00</strong></span></div>
@@ -46,7 +46,7 @@
         <div class="route-option" data-route="north"><button class="route-select" type="button" data-route-select="north"><span class="route-icon north-icon">↕</span><b>南北幹線</b><small>串聯住宅與車站</small></button><button class="route-toggle" type="button" data-route-toggle="north" aria-pressed="false">加入規劃</button></div>
         <div class="route-option" data-route="loop"><button class="route-select" type="button" data-route-select="loop"><span class="route-icon loop-icon">⟳</span><b>環狀線</b><small>連接主要生活圈</small></button><button class="route-toggle" type="button" data-route-toggle="loop" aria-pressed="false">加入規劃</button></div>
       </div>
-      <div class="section-label"><span>02</span> 設定停靠站 <small class="section-hint">點擊地圖站牌切換停靠</small></div>
+      <div class="section-label"><span>02</span> 設定停靠站 <small class="section-hint">步行服務半徑 18 地圖單位</small></div>
       <div class="stop-summary"><span id="selectedRouteStatus">目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand" role="status" aria-live="polite">可接通約 1,715 趟通勤行程</span></div><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
       <input id="headway" type="range" min="4" max="20" value="8" step="2">
       <div class="range-labels"><span>密集班次</span><span>節省成本</span></div>

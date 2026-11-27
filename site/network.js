@@ -42,3 +42,39 @@ export function shortestPath(network, origin, destination) {
   for (let node = destination; node !== null; node = previous[node]) path.unshift(node);
   return { distance: distances[destination], path };
 }
+
+export function evaluateDemand(network, zones, od, activeStops, walkingRadius, { walkMinutesPerUnit = 0.28, rideMinutesPerUnit = 0.22 } = {}) {
+  if (!Array.isArray(zones) || !Array.isArray(od) || od.length !== zones.length || od.some(row => !Array.isArray(row) || row.length !== zones.length)) {
+    throw new Error('Demand matrix dimensions must match the demand zones.');
+  }
+  const access = zones.map(([x, y]) => network.nodes.flatMap(({ id, position: [stopX, stopY] }) => {
+    if (!activeStops.has(id)) return [];
+    const distance = Math.hypot(x - stopX, y - stopY);
+    return distance <= walkingRadius ? [{ node: id, distance }] : [];
+  }));
+  let totalTrips = 0;
+  let servedTrips = 0;
+  let weightedJourneyMinutes = 0;
+  od.forEach((row, origin) => row.forEach((trips, destination) => {
+    totalTrips += trips;
+    if (!trips || origin === destination || !access[origin].length || !access[destination].length) return;
+    let bestJourney = Infinity;
+    for (const boarding of access[origin]) for (const alighting of access[destination]) {
+      if (boarding.node === alighting.node) continue;
+      const path = shortestPath(network, boarding.node, alighting.node);
+      if (!path) continue;
+      const journey = (boarding.distance + alighting.distance) * walkMinutesPerUnit + path.distance * rideMinutesPerUnit;
+      bestJourney = Math.min(bestJourney, journey);
+    }
+    if (!Number.isFinite(bestJourney)) return;
+    servedTrips += trips;
+    weightedJourneyMinutes += trips * bestJourney;
+  }));
+  return {
+    totalTrips,
+    servedTrips,
+    servedZoneIndices: access.flatMap((stops, index) => stops.length ? [index] : []),
+    totalZones: zones.length,
+    averageJourneyMinutes: servedTrips ? weightedJourneyMinutes / servedTrips : 0,
+  };
+}
