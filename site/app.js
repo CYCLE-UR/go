@@ -14,6 +14,7 @@ const routeModels = Object.fromEntries(Object.entries(routes).map(([key, routeDa
 const networks = Object.fromEntries(Object.entries(routeModels).map(([key, routeData]) => [key, createRouteNetwork(routeData.points, { loop: routeData.loop })]));
 const stopsLayer = document.querySelector('#stopsLayer');
 const demandLayer = document.querySelector('#demandLayer');
+const transferLayer = document.querySelector('#transferLayer');
 const addStopButton = document.querySelector('#addStopButton');
 const routeSvg = document.querySelector('#routeSvg');
 const headway = document.querySelector('#headway');
@@ -74,6 +75,31 @@ function updateCost() {
   budgetBar.style.background = cost > budget ? '#cf7153' : '#729365';
   document.querySelector('#budgetLabel').textContent = fmt(Math.max(0, budget - cost));
 }
+function renderTransfers() {
+  transferLayer.replaceChildren();
+  const included = [...activeRoutes];
+  const rendered = new Set();
+  for (let first = 0; first < included.length; first += 1) for (let second = first + 1; second < included.length; second += 1) {
+    const firstKey = included[first];
+    const secondKey = included[second];
+    for (const firstIndex of stopPlans[firstKey]) for (const secondIndex of stopPlans[secondKey]) {
+      const a = routeModels[firstKey].points[firstIndex];
+      const b = routeModels[secondKey].points[secondIndex];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 4) continue;
+      const x = (a[0] + b[0]) / 2;
+      const y = (a[1] + b[1]) / 2;
+      const key = `${Math.round(x * 10)},${Math.round(y * 10)}`;
+      if (rendered.has(key)) continue;
+      rendered.add(key);
+      const marker = document.createElement('span');
+      marker.className = 'transfer-hub';
+      marker.style.left = `${x}%`;
+      marker.style.top = `${y}%`;
+      marker.title = `${routeModels[firstKey].name} ↔ ${routeModels[secondKey].name} · 轉乘時間估計 5 分鐘`;
+      transferLayer.append(marker);
+    }
+  }
+}
 function renderStops() {
   const focusedStopIndex = document.activeElement?.dataset.stopIndex ?? null;
   const points = routeModels[route].points;
@@ -129,6 +155,7 @@ function renderStops() {
   document.querySelector('#stopCount').textContent = `${activeStops.size} 個站點`;
   document.querySelector('#servedDemand').textContent = `步行服務 ${demand.servedZoneIndices.length}/${demand.totalZones} 區 · 可接通約 ${demand.servedTrips.toLocaleString('zh-TW')} 趟行程`;
   routeSvg.dataset.route = route;
+  renderTransfers();
   if (focusedStopIndex !== null) {
     const focusedButton = [...stopsLayer.querySelectorAll('.station')].find(button => button.dataset.stopIndex === focusedStopIndex);
     if (focusedButton) focusedButton.focus();

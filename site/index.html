@@ -30,8 +30,8 @@
         <div class="map-label label-south">南站生活圈 <span>住 940</span></div>
         <div class="river"><span>青河</span></div>
         <div class="city-grid" id="cityGrid" role="img" aria-label="城市道路、街區與公車路線示意圖"></div>
-        <svg class="route-svg" id="routeSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><polyline id="routePath" points=""></polyline></svg><div class="demand-layer" id="demandLayer" aria-hidden="true"></div><div class="stops-layer" id="stopsLayer" role="group" aria-label="公車停靠站"></div>
-        <div class="map-legend"><span><i class="legend-route"></i>規劃路線</span><span><i class="legend-stop"></i>公車站</span><span><i class="legend-demand"></i>需求區（橘未服務／綠可服務）</span></div>
+        <svg class="route-svg" id="routeSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><polyline id="routePath" points=""></polyline></svg><div class="demand-layer" id="demandLayer" aria-hidden="true"></div><div class="transfer-layer" id="transferLayer" aria-hidden="true"></div><div class="stops-layer" id="stopsLayer" role="group" aria-label="公車停靠站"></div>
+        <div class="map-legend"><span><i class="legend-route"></i>規劃路線</span><span><i class="legend-stop"></i>公車站</span><span class="legend-transfer">⇄ 可轉乘</span><span><i class="legend-demand"></i>需求區（橘未服務／綠可服務）</span></div>
         <div class="north-arrow">N <span>↑</span></div>
       </div>
       <div class="map-footer"><span><b>◉</b> 城市人口 <strong>3,040</strong></span><span><b>▰</b> 可用預算 <strong id="budgetLabel">$12,000</strong></span><span><b>◷</b> 尖峰時段 <strong>07:30–09:00</strong></span></div>
@@ -66,6 +66,6 @@
     <p class="result-note" id="resultNote"></p>
   </section>
   <footer><span>城際計畫 <i>·</i> 都市交通規劃遊戲</span><span>每條路線，都讓城市更近一點。</span></footer>
-  <dialog id="helpDialog"><button class="close-results" id="closeHelp" aria-label="關閉">×</button><p class="eyebrow">遊戲指南</p><h2>讓城市順暢運轉</h2><p>選擇一條路線走向，調整停靠站、班距與車輛數，再執行尖峰模擬。按「新增站點」後，可在地圖的加號位置增設中途站；停靠次序會沿固定路線排列。查看需求區服務狀況、通勤時間與成本，再調整你的規劃。</p><button class="simulate-button" id="gotIt">開始規劃 <i>→</i></button></dialog>
+  <dialog id="helpDialog"><button class="close-results" id="closeHelp" aria-label="關閉">×</button><p class="eyebrow">遊戲指南</p><h2>讓城市順暢運轉</h2><p>選擇一條路線走向，調整停靠站、班距與車輛數，再執行尖峰模擬。按「新增站點」後，可在地圖的加號位置增設中途站；停靠次序會沿固定路線排列。不同路線的啟用站相距夠近時可轉乘，系統會在通勤時間中計入 5 分鐘轉乘時間。查看需求區服務狀況、通勤時間與成本，再調整你的規劃。</p><button class="simulate-button" id="gotIt">開始規劃 <i>→</i></button></dialog>
 </body>
 </html>
