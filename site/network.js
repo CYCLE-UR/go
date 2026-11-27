@@ -47,6 +47,13 @@ export function evaluateDemand(network, zones, od, activeStops, walkingRadius, {
   if (!Array.isArray(zones) || !Array.isArray(od) || od.length !== zones.length || od.some(row => !Array.isArray(row) || row.length !== zones.length)) {
     throw new Error('Demand matrix dimensions must match the demand zones.');
   }
+  if (zones.some(zone => !Array.isArray(zone) || zone.length !== 2 || zone.some(value => !Number.isFinite(value)))) {
+    throw new Error('Demand zone coordinates must be finite pairs.');
+  }
+  if (!Number.isFinite(walkingRadius) || walkingRadius < 0) throw new Error('Walking radius must be a finite non-negative number.');
+  if (od.some(row => row.some(trips => !Number.isFinite(trips) || trips < 0))) {
+    throw new Error('OD trips must be finite non-negative numbers.');
+  }
   const access = zones.map(([x, y]) => network.nodes.flatMap(({ id, position: [stopX, stopY] }) => {
     if (!activeStops.has(id)) return [];
     const distance = Math.hypot(x - stopX, y - stopY);

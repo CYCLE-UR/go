@@ -49,6 +49,10 @@ assert.equal(partialCoverage.servedTrips, 0, 'a zone outside the remaining stops
 assert.equal(partialCoverage.servedZoneIndices.length, 1);
 const candidateCoverage = evaluateDemand(demandNetwork, sampleZones, sampleOd, new Set([0, 1]), 8);
 assert.equal(candidateCoverage.servedTrips, 70, 'adding an intermediate stop restores a reachable OD connection');
+assert.throws(() => evaluateDemand(demandNetwork, sampleZones, [[0, -1], [30, 0]], new Set([0, 1]), 8), /finite non-negative/, 'negative OD demand is rejected');
+assert.throws(() => evaluateDemand(demandNetwork, sampleZones, [[0, Number.NaN], [30, 0]], new Set([0, 1]), 8), /finite non-negative/, 'non-finite OD demand is rejected');
+assert.throws(() => evaluateDemand(demandNetwork, [[5, Infinity], [15, 5]], sampleOd, new Set([0, 1]), 8), /finite pairs/, 'invalid zone coordinates are rejected');
+assert.throws(() => evaluateDemand(demandNetwork, sampleZones, sampleOd, new Set([0, 1]), -1), /non-negative number/, 'negative walking radius is rejected');
 for (const [key, route] of Object.entries(routes)) {
   const model = expandRouteData(route);
   const expectedNodeCount = route.points.length * 2 - (route.loop ? 0 : 1);
