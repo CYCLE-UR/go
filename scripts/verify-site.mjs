@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRouteNetwork, evaluateDemand, evaluateSharedDemand, shortestPath } from '../site/network.js';
-import { expandRouteData, migrateStopIndices, routes, walkingRadius } from '../site/level.js';
+import { cityDemand, expandRouteData, migrateStopIndices, routes, walkingRadius } from '../site/level.js';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -70,10 +70,31 @@ for (const [key, route] of Object.entries(routes)) {
   assert.ok(model.defaultStopIndices.every(index => index % 2 === 0), `${key} default stops stay in route order`);
   assert.deepEqual(model.points[1], [(route.points[0][0] + route.points[1][0]) / 2, (route.points[0][1] + route.points[1][1]) / 2], `${key} candidate stations sit at road segment midpoints`);
   const network = createRouteNetwork(model.points, { loop: model.loop });
-  const analysis = evaluateDemand(network, model.zones, model.od, new Set(model.defaultStopIndices), walkingRadius);
-  assert.equal(analysis.servedZoneIndices.length, route.zones.length, `${key} default plan walk-covers every synthetic zone`);
-  assert.equal(analysis.servedTrips, analysis.totalTrips, `${key} default plan connects every synthetic OD trip`);
+  const analysis = evaluateDemand(network, cityDemand.zones, cityDemand.od, new Set(model.defaultStopIndices), walkingRadius);
+  assert.equal(analysis.totalTrips, cityDemand.od.flat().reduce((sum, trips) => sum + trips, 0), `${key} uses the shared citywide OD denominator`);
+  assert.ok(analysis.servedZoneIndices.length > 0, `${key} default plan walk-covers at least one shared zone`);
 }
+const allDefaultRoutes = evaluateSharedDemand(Object.entries(routes).map(([key, route]) => {
+  const model = expandRouteData(route);
+  return { network: createRouteNetwork(model.points, { loop: model.loop }), activeStops: new Set(model.defaultStopIndices) };
+}), cityDemand.zones, cityDemand.od, walkingRadius);
+assert.equal(allDefaultRoutes.totalTrips, cityDemand.od.flat().reduce((sum, trips) => sum + trips, 0), 'multi-route simulation counts the shared denominator once');
+assert.ok(allDefaultRoutes.servedTrips <= allDefaultRoutes.totalTrips, 'multi-route service never duplicates shared OD trips');
+assert.equal(cityDemand.zoneNames.filter(name => name === '市政中心').length, 1, 'the shared transfer district has one canonical demand-zone identity');
+const mainCorridorRoutes = ['cross', 'north'].map(key => {
+  const model = expandRouteData(routes[key]);
+  return { network: createRouteNetwork(model.points, { loop: model.loop }), activeStops: new Set(model.defaultStopIndices) };
+});
+const oneCorridorCoverage = evaluateSharedDemand(mainCorridorRoutes.slice(0, 1), cityDemand.zones, cityDemand.od, walkingRadius);
+const twoCorridorCoverage = evaluateSharedDemand(mainCorridorRoutes, cityDemand.zones, cityDemand.od, walkingRadius);
+assert.ok(oneCorridorCoverage.servedTrips / oneCorridorCoverage.totalTrips < 0.8, 'one corridor leaves citywide demand unserved');
+assert.equal(twoCorridorCoverage.servedTrips, twoCorridorCoverage.totalTrips, 'the east-west and north-south corridors jointly serve the shared matrix');
+const balancedHeadway = 4;
+const balancedBuses = 2;
+const balancedCost = 2 * (balancedBuses * 900 + (12000 / balancedHeadway) * 1.2 + 5 * 110);
+const balancedCapacity = 2 * balancedBuses * (90 / balancedHeadway) * 40;
+assert.ok(balancedCost <= 12000, 'the two-corridor shared-demand solution fits the level budget');
+assert.ok(balancedCapacity >= twoCorridorCoverage.servedTrips, 'the two-corridor fleet can carry all served synthetic demand');
 assert.deepEqual([...migrateStopIndices([0,1,4], 1, 9)], [0,2,8], 'legacy saved station indices migrate to expanded route nodes');
 assert.deepEqual([...migrateStopIndices([0,3,-1,12], 2, 9)], [0,3], 'current saved station indices are validated without remapping');
 

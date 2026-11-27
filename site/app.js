@@ -1,5 +1,5 @@
-import { createRouteNetwork, evaluateDemand } from './network.js';
-import { expandRouteData, migrateStopIndices, routes, walkingRadius } from './level.js';
+import { createRouteNetwork, evaluateDemand, evaluateSharedDemand } from './network.js';
+import { cityDemand, expandRouteData, migrateStopIndices, routes, walkingRadius } from './level.js';
 
 const grid = document.querySelector('#cityGrid');
 const pattern = ['..p.....','.##.#...','........','####....','.p.####.','....#p..'];
@@ -64,7 +64,7 @@ function savePlan() {
 }
 restorePlan();
 const fmt = value => '$' + Math.round(value).toLocaleString('en-US');
-const analyzeRouteDemand = key => evaluateDemand(networks[key], routeModels[key].zones, routeModels[key].od, stopPlans[key], walkingRadius);
+const analyzeRouteDemand = key => evaluateDemand(networks[key], cityDemand.zones, cityDemand.od, stopPlans[key], walkingRadius);
 const hideResults = () => { document.querySelector('#results').hidden = true; };
 const pointId = (point) => `${Math.round(point[0]*10)},${Math.round(point[1]*6)}`;
 function updateCost() {
@@ -116,13 +116,13 @@ function renderStops() {
   });
   const demand = analyzeRouteDemand(route);
   demandLayer.replaceChildren();
-  routeModels[route].zones.forEach(([x, y], index) => {
+  cityDemand.zones.forEach(([x, y], index) => {
     const zone = document.createElement('span');
     const covered = demand.servedZoneIndices.includes(index);
     zone.className = `demand-zone${covered ? ' covered' : ''}`;
     zone.style.left = `${x}%`;
     zone.style.top = `${y}%`;
-    zone.title = `需求區 ${index + 1} · ${covered ? '有站點可步行到達' : '目前沒有可步行到達的站點'}`;
+    zone.title = `${cityDemand.zoneNames[index]} · ${covered ? '有站點可步行到達' : '目前沒有可步行到達的站點'}`;
     demandLayer.append(zone);
   });
   document.querySelector('#selectedRouteStatus').textContent = activeRoutes.has(route) ? '目前停靠' : '編輯中（未納入）';
@@ -189,13 +189,12 @@ document.querySelector('#busPlus').addEventListener('click', () => { hideResults
 document.querySelector('#simulateButton').addEventListener('click', () => {
   const gap = Number(headway.value);
   const activeLineKeys = [...activeRoutes];
-  const lineDemand = activeLineKeys.map(analyzeRouteDemand);
-  const totalDemand = lineDemand.reduce((sum, analysis) => sum + analysis.totalTrips, 0);
-  const served = lineDemand.reduce((sum, analysis) => sum + analysis.servedTrips, 0);
+  const networkDemand = evaluateSharedDemand(activeLineKeys.map(key => ({ network: networks[key], activeStops: stopPlans[key] })), cityDemand.zones, cityDemand.od, walkingRadius);
+  const totalDemand = networkDemand.totalTrips;
+  const served = networkDemand.servedTrips;
   const capacity = activeLineKeys.length * buses * (90 / gap) * 40;
   const arrivals = Math.min(served, capacity);
-  const weightedJourney = lineDemand.reduce((sum, analysis) => sum + analysis.averageJourneyMinutes * analysis.servedTrips, 0);
-  const averageJourney = served ? weightedJourney / served : 0;
+  const averageJourney = networkDemand.averageJourneyMinutes;
   const travel = Math.round((10 + gap * .5 + averageJourney) * 10) / 10;
   const occupancy = Math.min(99, Math.round(arrivals / Math.max(1, capacity) * 100));
   const cost = activeLineKeys.reduce((sum, key) => sum + (buses * 900) + (12000 / gap) * 1.2 + stopPlans[key].size * 110, 0);
