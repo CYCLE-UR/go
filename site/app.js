@@ -86,6 +86,7 @@ function renderStops() {
     routeSvg.append(line);
   });
   stopsLayer.replaceChildren();
+  stopsLayer.setAttribute('aria-label', `${routes[route].name}停靠站`);
   points.forEach((point, index) => {
     const button = document.createElement('button');
     const enabled = activeStops.has(index);
@@ -119,7 +120,11 @@ const options = [...document.querySelectorAll('.route-option')];
 const routeSelectButtons = [...document.querySelectorAll('[data-route-select]')];
 const routeToggleButtons = [...document.querySelectorAll('[data-route-toggle]')];
 function syncRouteCards() {
-  options.forEach(card => card.classList.toggle('included', activeRoutes.has(card.dataset.route)));
+  options.forEach(card => {
+    card.classList.toggle('included', activeRoutes.has(card.dataset.route));
+    card.classList.toggle('selected', card.dataset.route === route);
+  });
+  routeSelectButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.routeSelect === route)));
   routeToggleButtons.forEach(button => {
     const included = activeRoutes.has(button.dataset.routeToggle);
     button.setAttribute('aria-pressed', String(included));
@@ -128,10 +133,10 @@ function syncRouteCards() {
   });
 }
 routeSelectButtons.forEach(button => button.addEventListener('click', () => {
-  options.forEach(item => item.classList.toggle('selected', item.dataset.route === button.dataset.routeSelect));
   hideResults();
   route = button.dataset.routeSelect;
   activeStops = stopPlans[route];
+  syncRouteCards();
   renderStops();
   updateCost();
   savePlan();
@@ -198,13 +203,12 @@ document.querySelector('#simulateButton').addEventListener('click', () => {
   if (!budgetPassed) gaps.push(`成本 ${fmt(cost)}，超出預算`);
   document.querySelector('#resultNote').textContent = gaps.length ? `${gaps.join('；')}。調整路線、站點或班次，再試一次。` : '三項關卡目標都已達成。你可以繼續調整方案，看看能否用更低成本維持服務。';
   document.querySelector('#results').hidden = false;
-  document.querySelector('#results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  document.querySelector('#results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
 });
 document.querySelector('#resetButton').addEventListener('click', () => {
   route = 'cross'; buses = 6; headway.value = 8; headwayValue.textContent = '8'; busCountEl.textContent = '6';
   stopPlans = { cross: new Set([0,1,2,3,4]), north: new Set([0,1,2,3,4]), loop: new Set([0,1,2,3,4,5,6,7]) };
   activeRoutes = new Set(['cross']); activeStops = stopPlans.cross;
-  options.forEach(item => item.classList.toggle('selected', item.dataset.route === route));
   syncRouteCards();
   document.querySelector('#results').hidden = true;
   renderStops(); updateCost(); savePlan();
@@ -215,7 +219,6 @@ document.querySelector('#helpButton').addEventListener('click', () => help.showM
 document.querySelector('#closeHelp').addEventListener('click', () => help.close());
 document.querySelector('#gotIt').addEventListener('click', () => help.close());
 if (location.protocol === 'file:') document.querySelector('#saveHint').textContent = '使用網站網址或本機 HTTP 預覽，才能保存與分享規劃。';
-options.forEach(item => item.classList.toggle('selected', item.dataset.route === route));
 syncRouteCards();
 headwayValue.textContent = headway.value;
 busCountEl.textContent = buses;

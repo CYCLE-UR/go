@@ -10,6 +10,7 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#plannerPanel">跳至規劃控制台</a>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="城際計畫首頁"><span class="brand-mark">C</span><span>城際計畫<small>METROPLANNER</small></span></a>
     <div class="top-meta"><span class="live-dot"></span> 原型版本 <span class="divider">/</span> 第 01 區：河岸新城</div>
@@ -28,14 +29,14 @@
         <div class="map-label label-south">南站生活圈 <span>住 940</span></div>
         <div class="river"><span>青河</span></div>
         <div class="city-grid" id="cityGrid" role="img" aria-label="城市道路、街區與公車路線示意圖"></div>
-        <svg class="route-svg" id="routeSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><polyline id="routePath" points=""></polyline></svg><div class="stops-layer" id="stopsLayer" aria-label="地圖站點，可切換停靠"></div>
+        <svg class="route-svg" id="routeSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><polyline id="routePath" points=""></polyline></svg><div class="stops-layer" id="stopsLayer" role="group" aria-label="公車停靠站"></div>
         <div class="map-legend"><span><i class="legend-route"></i>規劃路線</span><span><i class="legend-stop"></i>公車站</span><span><i class="legend-demand"></i>通勤熱區</span></div>
         <div class="north-arrow">N <span>↑</span></div>
       </div>
       <div class="map-footer"><span><b>◉</b> 城市人口 <strong>3,040</strong></span><span><b>▰</b> 可用預算 <strong id="budgetLabel">$12,000</strong></span><span><b>◷</b> 尖峰時段 <strong>07:30–09:00</strong></span></div>
     </section>
 
-    <aside class="planner" aria-label="路線規劃控制台">
+    <aside class="planner" id="plannerPanel" aria-label="路線規劃控制台">
       <div class="planner-title"><div><p class="eyebrow">交通控制台</p><h2>規劃你的路線</h2></div><span class="step">01 <i>/</i> 03</span></div>
       <div class="goal-card"><div class="goal-card-title"><span>本關任務</span><b>河岸新城尖峰改善</b></div><div class="goal-targets"><span>行程覆蓋 <strong>≥ 80%</strong></span><span>平均通勤 <strong>≤ 30 分</strong></span><span>營運預算 <strong>≤ $12,000</strong></span></div></div>
       <div class="section-label"><span>01</span> 選擇路線走向</div>
@@ -45,10 +46,10 @@
         <div class="route-option" data-route="loop"><button class="route-select" type="button" data-route-select="loop"><span class="route-icon loop-icon">⟳</span><b>環狀線</b><small>連接主要生活圈</small></button><button class="route-toggle" type="button" data-route-toggle="loop" aria-pressed="false">加入規劃</button></div>
       </div>
       <div class="section-label"><span>02</span> 設定停靠站 <small class="section-hint">點擊地圖站牌切換停靠</small></div>
-      <div class="stop-summary"><span id="selectedRouteStatus">目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand">可接通約 1,715 趟通勤行程</span></div><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
+      <div class="stop-summary"><span id="selectedRouteStatus">目前停靠</span><strong id="stopCount">5 個站點</strong><span id="servedDemand" role="status" aria-live="polite">可接通約 1,715 趟通勤行程</span></div><div class="section-label setting-section"><span>03</span> 調整營運設定</div><label class="setting-label" for="headway">發車班距 <strong><span id="headwayValue">8</span> 分鐘</strong></label>
       <input id="headway" type="range" min="4" max="20" value="8" step="2">
       <div class="range-labels"><span>密集班次</span><span>節省成本</span></div>
-      <div class="setting-row"><div><b>每線配置車輛</b><small>每輛車可載 40 人</small></div><div class="stepper"><button id="busMinus" aria-label="減少車輛">−</button><strong id="busCount">6</strong><button id="busPlus" aria-label="增加車輛">+</button></div></div>
+      <div class="setting-row"><div><b>每線配置車輛</b><small>每輛車可載 40 人</small></div><div class="stepper"><button id="busMinus" type="button" aria-label="減少車輛">−</button><output id="busCount" aria-live="polite">6</output><button id="busPlus" type="button" aria-label="增加車輛">+</button></div></div>
       <div class="budget-card"><span>預估營運成本</span><strong id="costValue">$8,400</strong><small>本次尖峰時段 · 預算 $12,000</small><div class="budget-bar"><i id="budgetBar"></i></div></div>
       <button class="simulate-button" id="simulateButton"><span>▶</span> 開始尖峰模擬 <i>→</i></button>
       <button class="reset-button" id="resetButton">重設規劃</button>
@@ -56,7 +57,7 @@
     </aside>
   </main>
 
-  <section class="results" id="results" aria-live="polite" hidden>
+  <section class="results" id="results" role="region" aria-labelledby="resultTitle" aria-live="polite" hidden>
     <div class="results-heading"><div><p class="eyebrow">模擬報告 · 07:30–09:00</p><h2 id="resultTitle">城市開始運轉</h2></div><button class="close-results" id="closeResults" aria-label="關閉模擬報告">×</button></div>
     <div class="metric-grid"><article><span>成功抵達</span><strong id="arrivals">—</strong><small id="coverageValue">通勤乘客</small></article><article><span>平均通勤時間</span><strong id="travelTime">—</strong><small>分鐘 / 人</small></article><article><span>平均滿載率</span><strong id="occupancy">—</strong><small>車廂使用率</small></article><article><span>尖峰營運成本</span><strong id="resultCost">—</strong><small>預算使用狀況</small></article></div>
     <div class="score-banner"><div><span>本次評分</span><strong id="scoreValue">—</strong><small>/ 100</small></div><strong class="grade" id="gradeValue">待評分</strong></div>

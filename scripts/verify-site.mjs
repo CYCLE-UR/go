@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const siteDir = path.join(root, 'site');
 const html = readFileSync(path.join(siteDir, 'index.html'), 'utf8');
 const app = readFileSync(path.join(siteDir, 'app.js'), 'utf8');
+const styles = readFileSync(path.join(siteDir, 'styles.css'), 'utf8');
 const networkScript = readFileSync(path.join(siteDir, 'network.js'), 'utf8');
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
@@ -22,6 +23,10 @@ for (const match of html.matchAll(/(?:src|href)="\.\/([^\"]+)"/g)) {
 }
 assert.match(app, /from '\.\/network\.js'/, 'app.js imports the route network module');
 assert.match(networkScript, /export function createRouteNetwork/, 'network.js exposes route graph construction');
+assert.match(html, /href="#plannerPanel"/, 'keyboard users can skip to the planner');
+assert.match(app, /routeSelectButtons\.forEach\(button => button\.setAttribute\('aria-pressed'/, 'selected route is exposed to assistive technology');
+assert.match(styles, /:focus-visible\{outline:/, 'interactive controls have a visible keyboard focus style');
+assert.match(styles, /prefers-reduced-motion:reduce/, 'reduced-motion preferences are supported');
 
 const straight = createRouteNetwork([[0, 0], [3, 0], [3, 4]]);
 assert.deepEqual(shortestPath(straight, 0, 2), { distance: 7, path: [0, 1, 2] });
