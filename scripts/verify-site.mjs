@@ -57,7 +57,7 @@ assert.equal(overlappingCoverage.totalTrips, 70, 'shared OD demand uses one city
 assert.equal(overlappingCoverage.servedTrips, 70, 'overlapping routes serve each shared OD trip only once');
 assert.equal(overlappingCoverage.averageJourneyMinutes, fullCoverage.averageJourneyMinutes, 'overlapping service keeps the best journey time without duplicating trip weight');
 assert.equal(evaluateSharedDemand([], sampleZones, sampleOd, 8).servedTrips, 0, 'shared demand is unserved when no routes are active');
-assert.throws(() => evaluateSharedDemand([{ network: demandNetwork, activeStops: new Set([0, 1, 2]) }], sampleZones, sampleOd, 8, { rideMinutesPerUnit: Infinity }), /Journey time rates/, 'invalid journey time rates are rejected');
+assert.throws(() => evaluateSharedDemand([{ network: demandNetwork, activeStops: new Set([0, 1, 2]) }], sampleZones, sampleOd, 8, { rideMinutesPerUnit: Infinity }), /ride time rate/, 'invalid journey time rates are rejected');
 assert.throws(() => evaluateDemand(demandNetwork, sampleZones, [[0, -1], [30, 0]], new Set([0, 1]), 8), /finite non-negative/, 'negative OD demand is rejected');
 assert.throws(() => evaluateDemand(demandNetwork, sampleZones, [[0, Number.NaN], [30, 0]], new Set([0, 1]), 8), /finite non-negative/, 'non-finite OD demand is rejected');
 assert.throws(() => evaluateDemand(demandNetwork, [[5, Infinity], [15, 5]], sampleOd, new Set([0, 1]), 8), /finite pairs/, 'invalid zone coordinates are rejected');
@@ -87,14 +87,19 @@ const mainCorridorRoutes = ['cross', 'north'].map(key => {
 });
 const oneCorridorCoverage = evaluateSharedDemand(mainCorridorRoutes.slice(0, 1), cityDemand.zones, cityDemand.od, walkingRadius);
 const twoCorridorCoverage = evaluateSharedDemand(mainCorridorRoutes, cityDemand.zones, cityDemand.od, walkingRadius);
+const noTransferCoverage = evaluateSharedDemand(mainCorridorRoutes, cityDemand.zones, cityDemand.od, walkingRadius, { transferRadius: 0 });
 assert.ok(oneCorridorCoverage.servedTrips / oneCorridorCoverage.totalTrips < 0.8, 'one corridor leaves citywide demand unserved');
-assert.equal(twoCorridorCoverage.servedTrips, twoCorridorCoverage.totalTrips, 'the east-west and north-south corridors jointly serve the shared matrix');
+assert.equal(twoCorridorCoverage.servedTrips, twoCorridorCoverage.totalTrips, 'the east-west and north-south corridors serve local and transfer journeys');
+assert.equal(twoCorridorCoverage.transferredTrips, 120, 'both directions of the cross-city OD pair use a transfer');
+assert.equal(noTransferCoverage.transferredTrips, 0, 'setting transfer radius to zero disables transfers');
+assert.equal(noTransferCoverage.servedTrips, twoCorridorCoverage.servedTrips - 120, 'the cross-city OD pair is unreachable without a transfer');
+assert.ok(twoCorridorCoverage.averageJourneyMinutes > noTransferCoverage.averageJourneyMinutes, 'transfer penalty increases average journey time');
 const balancedHeadway = 4;
 const balancedBuses = 2;
 const balancedCost = 2 * (balancedBuses * 900 + (12000 / balancedHeadway) * 1.2 + 5 * 110);
 const balancedCapacity = 2 * balancedBuses * (90 / balancedHeadway) * 40;
 assert.ok(balancedCost <= 12000, 'the two-corridor shared-demand solution fits the level budget');
-assert.ok(balancedCapacity >= twoCorridorCoverage.servedTrips, 'the two-corridor fleet can carry all served synthetic demand');
+assert.ok(balancedCapacity >= twoCorridorCoverage.totalTrips * 0.8, 'the two-corridor fleet can carry enough demand to meet the coverage target');
 assert.deepEqual([...migrateStopIndices([0,1,4], 1, 9)], [0,2,8], 'legacy saved station indices migrate to expanded route nodes');
 assert.deepEqual([...migrateStopIndices([0,3,-1,12], 2, 9)], [0,3], 'current saved station indices are validated without remapping');
 

@@ -10,6 +10,8 @@ for (const [matrix, zoneMap] of [[eastWestOD, eastWestZoneMap], [northSouthOD, n
     sharedOd[zoneMap[origin]][zoneMap[destination]] += trips;
   }));
 }
+sharedOd[0][8] = 60;
+sharedOd[8][0] = 60;
 
 export const cityDemand = {
   zoneNames: ['西區公園','文創園區','市政中心','港灣市場','東門轉運站','北岸站','北門里','南岸公園','南站'],

@@ -222,7 +222,9 @@ document.querySelector('#simulateButton').addEventListener('click', () => {
   if (!coveragePassed) gaps.push(`行程覆蓋 ${Math.round(coverage * 100)}%，低於 80%`);
   if (!timePassed) gaps.push(`平均通勤 ${travel} 分鐘，超過 30 分鐘`);
   if (!budgetPassed) gaps.push(`成本 ${fmt(cost)}，超出預算`);
-  document.querySelector('#resultNote').textContent = gaps.length ? `${gaps.join('；')}。調整路線、站點或班次，再試一次。` : '三項關卡目標都已達成。你可以繼續調整方案，看看能否用更低成本維持服務。';
+  const resultNote = gaps.length ? `${gaps.join('；')}。調整路線、站點或班次，再試一次。` : '三項關卡目標都已達成。你可以繼續調整方案，看看能否用更低成本維持服務。';
+  const transferNote = networkDemand.transferredTrips ? ` 本方案約有 ${networkDemand.transferredTrips.toLocaleString('zh-TW')} 趟跨線行程，已計入每次 5 分鐘轉乘時間。` : '';
+  document.querySelector('#resultNote').textContent = resultNote + transferNote;
   document.querySelector('#results').hidden = false;
   document.querySelector('#results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
 });

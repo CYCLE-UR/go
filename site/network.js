@@ -64,14 +64,56 @@ function routeAccess(network, zones, activeStops, walkingRadius) {
   }));
 }
 
-function bestJourneyMinutes(network, access, origin, destination, walkMinutesPerUnit, rideMinutesPerUnit) {
-  let best = Infinity;
+function combinedRouteNetwork(routes, transferRadius, transferPenaltyMinutes, walkMinutesPerUnit, rideMinutesPerUnit) {
+  const nodes = [];
+  const adjacency = [];
+  const routeNodeIds = routes.map(({ network }, routeIndex) => network.nodes.map(({ position }) => {
+    const id = nodes.length;
+    nodes.push({ id, position, routeIndex });
+    adjacency.push([]);
+    return id;
+  }));
+  const activeStationIds = new Set();
+  routes.forEach(({ network, activeStops }, routeIndex) => {
+    network.adjacency.forEach((edges, nodeId) => edges.forEach(edge => {
+      adjacency[routeNodeIds[routeIndex][nodeId]].push({ node: routeNodeIds[routeIndex][edge.node], distance: edge.distance });
+    }));
+    activeStops.forEach(nodeId => {
+      if (routeNodeIds[routeIndex][nodeId] !== undefined) activeStationIds.add(routeNodeIds[routeIndex][nodeId]);
+    });
+  });
+  const transferPairs = new Set();
+  const stationIds = [...activeStationIds];
+  for (let first = 0; first < stationIds.length; first += 1) for (let second = first + 1; second < stationIds.length; second += 1) {
+    const a = stationIds[first];
+    const b = stationIds[second];
+    if (nodes[a].routeIndex === nodes[b].routeIndex) continue;
+    const [ax, ay] = nodes[a].position;
+    const [bx, by] = nodes[b].position;
+    const walkDistance = Math.hypot(ax - bx, ay - by);
+    if (walkDistance > transferRadius) continue;
+    const equivalentRideDistance = (walkDistance * walkMinutesPerUnit + transferPenaltyMinutes) / rideMinutesPerUnit;
+    adjacency[a].push({ node: b, distance: equivalentRideDistance });
+    adjacency[b].push({ node: a, distance: equivalentRideDistance });
+    transferPairs.add(`${a}:${b}`);
+    transferPairs.add(`${b}:${a}`);
+  }
+  return { nodes, adjacency, activeStationIds, transferPairs };
+}
+
+function bestJourney(network, access, origin, destination, walkMinutesPerUnit, rideMinutesPerUnit) {
+  let best = { minutes: Infinity, transfers: 0 };
   for (const boarding of access[origin]) for (const alighting of access[destination]) {
     if (boarding.node === alighting.node) continue;
     const path = shortestPath(network, boarding.node, alighting.node);
     if (!path) continue;
-    const journey = (boarding.distance + alighting.distance) * walkMinutesPerUnit + path.distance * rideMinutesPerUnit;
-    best = Math.min(best, journey);
+    const minutes = (boarding.distance + alighting.distance) * walkMinutesPerUnit + path.distance * rideMinutesPerUnit;
+    if (minutes >= best.minutes) continue;
+    let transfers = 0;
+    for (let index = 1; index < path.path.length; index += 1) {
+      if (network.transferPairs.has(`${path.path[index - 1]}:${path.path[index]}`)) transfers += 1;
+    }
+    best = { minutes, transfers };
   }
   return best;
 }
@@ -80,34 +122,42 @@ export function evaluateDemand(network, zones, od, activeStops, walkingRadius, o
   return evaluateSharedDemand([{ network, activeStops }], zones, od, walkingRadius, options);
 }
 
-export function evaluateSharedDemand(routes, zones, od, walkingRadius, { walkMinutesPerUnit = 0.28, rideMinutesPerUnit = 0.22 } = {}) {
+export function evaluateSharedDemand(routes, zones, od, walkingRadius, {
+  walkMinutesPerUnit = 0.28,
+  rideMinutesPerUnit = 0.22,
+  transferRadius = 4,
+  transferPenaltyMinutes = 5,
+} = {}) {
   validateDemand(zones, od, walkingRadius);
-  if (!Number.isFinite(walkMinutesPerUnit) || walkMinutesPerUnit < 0 || !Number.isFinite(rideMinutesPerUnit) || rideMinutesPerUnit < 0) {
-    throw new Error('Journey time rates must be finite non-negative numbers.');
+  if (!Number.isFinite(walkMinutesPerUnit) || walkMinutesPerUnit < 0 || !Number.isFinite(rideMinutesPerUnit) || rideMinutesPerUnit <= 0) {
+    throw new Error('Walking time rate must be non-negative and ride time rate must be positive.');
+  }
+  if (!Number.isFinite(transferRadius) || transferRadius < 0 || !Number.isFinite(transferPenaltyMinutes) || transferPenaltyMinutes < 0) {
+    throw new Error('Transfer radius and penalty must be finite non-negative numbers.');
   }
   if (!Array.isArray(routes) || routes.some(route => !route || !Array.isArray(route.network?.nodes) || !Array.isArray(route.network.adjacency) || !(route.activeStops instanceof Set))) {
     throw new Error('Shared demand requires route networks and active stop sets.');
   }
-  const routeAccesses = routes.map(({ network, activeStops }) => ({ network, access: routeAccess(network, zones, activeStops, walkingRadius) }));
-  const covered = new Set(routeAccesses.flatMap(({ access }) => access.flatMap((stops, index) => stops.length ? [index] : [])));
+  const network = combinedRouteNetwork(routes, transferRadius, transferPenaltyMinutes, walkMinutesPerUnit, rideMinutesPerUnit);
+  const access = routeAccess(network, zones, network.activeStationIds, walkingRadius);
+  const covered = new Set(access.flatMap((stops, index) => stops.length ? [index] : []));
   let totalTrips = 0;
   let servedTrips = 0;
   let weightedJourneyMinutes = 0;
+  let transferredTrips = 0;
   od.forEach((row, origin) => row.forEach((trips, destination) => {
     totalTrips += trips;
-    let bestJourney = Infinity;
     if (!trips || origin === destination) return;
-    for (const { network, access: routeStops } of routeAccesses) {
-      const journey = bestJourneyMinutes(network, routeStops, origin, destination, walkMinutesPerUnit, rideMinutesPerUnit);
-      bestJourney = Math.min(bestJourney, journey);
-    }
-    if (!Number.isFinite(bestJourney)) return;
+    const journey = bestJourney(network, access, origin, destination, walkMinutesPerUnit, rideMinutesPerUnit);
+    if (!Number.isFinite(journey.minutes)) return;
     servedTrips += trips;
-    weightedJourneyMinutes += trips * bestJourney;
+    weightedJourneyMinutes += trips * journey.minutes;
+    if (journey.transfers) transferredTrips += trips;
   }));
   return {
     totalTrips,
     servedTrips,
+    transferredTrips,
     servedZoneIndices: [...covered],
     totalZones: zones.length,
     averageJourneyMinutes: servedTrips ? weightedJourneyMinutes / servedTrips : 0,
