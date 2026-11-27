@@ -1,3 +1,5 @@
+import { createRouteNetwork, shortestPath } from './network.js';
+
 const grid = document.querySelector('#cityGrid');
 const pattern = ['..p.....','.##.#...','...d##..','####d...','.p.####.','....#p..'];
 pattern.forEach((row, y) => [...row].forEach((tile, x) => {
@@ -10,8 +12,9 @@ pattern.forEach((row, y) => [...row].forEach((tile, x) => {
 const routes = {
   cross: { name: '東西幹線', points: [[12,48],[30,48],[50,48],[70,48],[88,48]], stops: ['西區公園','文創園區','市政中心','港灣市場','東門轉運站'], od: [[0,55,110,75,80],[45,0,100,55,60],[95,105,0,110,130],[70,65,100,0,90],[80,75,125,90,0]] },
   north: { name: '南北幹線', points: [[49,15],[49,31],[49,48],[49,66],[49,83]], stops: ['北岸站','北門里','市政中心','南岸公園','南站'], od: [[0,50,130,65,95],[45,0,90,45,65],[110,80,0,150,170],[60,45,125,0,110],[90,60,160,100,0]] },
-  loop: { name: '環狀線', points: [[19,25],[42,16],[72,21],[84,47],[76,72],[52,83],[27,73],[15,50]], stops: ['北岸站','文創園區','東門轉運站','港灣市場','南站','南岸公園','西區公園','河岸公園'], od: [[0,45,90,40,25,20,25,20],[35,0,65,55,30,25,25,20],[85,55,0,75,40,35,45,30],[35,60,65,0,60,35,25,45],[30,35,45,50,0,65,40,45],[25,20,35,35,70,0,50,40],[25,30,50,30,40,55,0,60],[20,20,25,50,50,45,65,0]] }
+  loop: { name: '環狀線', loop: true, points: [[19,25],[42,16],[72,21],[84,47],[76,72],[52,83],[27,73],[15,50]], stops: ['北岸站','文創園區','東門轉運站','港灣市場','南站','南岸公園','西區公園','河岸公園'], od: [[0,45,90,40,25,20,25,20],[35,0,65,55,30,25,25,20],[85,55,0,75,40,35,45,30],[35,60,65,0,60,35,25,45],[30,35,45,50,0,65,40,45],[25,20,35,35,70,0,50,40],[25,30,50,30,40,55,0,60],[20,20,25,50,50,45,65,0]] }
 };
+const networks = Object.fromEntries(Object.entries(routes).map(([key, routeData]) => [key, createRouteNetwork(routeData.points, { loop: routeData.loop })]));
 const stopsLayer = document.querySelector('#stopsLayer');
 const routeSvg = document.querySelector('#routeSvg');
 const headway = document.querySelector('#headway');
@@ -62,7 +65,7 @@ function savePlan() {
 restorePlan();
 const fmt = value => '$' + Math.round(value).toLocaleString('en-US');
 const totalTrips = matrix => matrix.flat().reduce((sum, trips) => sum + trips, 0);
-const reachableTrips = (routeData, stops) => routeData.od.reduce((sum, row, origin) => sum + row.reduce((rowSum, trips, destination) => rowSum + (stops.has(origin) && stops.has(destination) ? trips : 0), 0), 0);
+const reachableTrips = (routeData, network, stops) => routeData.od.reduce((sum, row, origin) => sum + row.reduce((rowSum, trips, destination) => rowSum + (trips && stops.has(origin) && stops.has(destination) && shortestPath(network, origin, destination) ? trips : 0), 0), 0);
 const hideResults = () => { document.querySelector('#results').hidden = true; };
 const pointId = (point) => `${Math.round(point[0]*10)},${Math.round(point[1]*6)}`;
 function updateCost() {
@@ -77,7 +80,7 @@ function renderStops() {
   routeSvg.replaceChildren();
   activeRoutes.forEach(key => {
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-    const routePoints = routes[key].points;
+    const routePoints = routes[key].loop ? [...routes[key].points, routes[key].points[0]] : routes[key].points;
     line.setAttribute('points', routePoints.map(p => pointId(p).replace(',', ' ')).join(' '));
     line.setAttribute('class', `transit-line ${key}${key === route ? ' current' : ''}`);
     routeSvg.append(line);
@@ -106,7 +109,7 @@ function renderStops() {
     });
     stopsLayer.append(button);
   });
-  const served = reachableTrips(routes[route], activeStops);
+  const served = reachableTrips(routes[route], networks[route], activeStops);
   document.querySelector('#selectedRouteStatus').textContent = activeRoutes.has(route) ? '目前停靠' : '編輯中（未納入）';
   document.querySelector('#stopCount').textContent = `${activeStops.size} 個站點`;
   document.querySelector('#servedDemand').textContent = `可接通約 ${served.toLocaleString('zh-TW')} 趟通勤行程`;
@@ -152,21 +155,21 @@ document.querySelector('#simulateButton').addEventListener('click', () => {
   const gap = Number(headway.value);
   const activeLineKeys = [...activeRoutes];
   const totalDemand = activeLineKeys.reduce((sum, key) => sum + totalTrips(routes[key].od), 0);
-  const served = activeLineKeys.reduce((sum, key) => sum + reachableTrips(routes[key], stopPlans[key]), 0);
+  const served = activeLineKeys.reduce((sum, key) => sum + reachableTrips(routes[key], networks[key], stopPlans[key]), 0);
   const capacity = activeLineKeys.length * buses * (90 / gap) * 40;
   const arrivals = Math.min(served, capacity);
-  let weightedHops = 0;
+  let weightedDistance = 0;
   let rideDemand = 0;
   activeLineKeys.forEach(key => routes[key].od.forEach((row, origin) => row.forEach((trips, destination) => {
     const stops = stopPlans[key];
     if (!trips || !stops.has(origin) || !stops.has(destination)) return;
-    const delta = Math.abs(origin - destination);
-    const hops = key === 'loop' ? Math.min(delta, routes[key].stops.length - delta) : delta;
-    weightedHops += trips * hops;
+    const path = shortestPath(networks[key], origin, destination);
+    if (!path) return;
+    weightedDistance += trips * path.distance;
     rideDemand += trips;
   })));
-  const averageHops = rideDemand ? weightedHops / rideDemand : 0;
-  const travel = Math.round((10 + gap * .5 + averageHops * 4 + activeStops.size * .35) * 10) / 10;
+  const averageDistance = rideDemand ? weightedDistance / rideDemand : 0;
+  const travel = Math.round((10 + gap * .5 + averageDistance * .22 + activeStops.size * .35) * 10) / 10;
   const occupancy = Math.min(99, Math.round(arrivals / Math.max(1, capacity) * 100));
   const cost = activeLineKeys.reduce((sum, key) => sum + (buses * 900) + (12000 / gap) * 1.2 + stopPlans[key].size * 110, 0);
   const coverage = arrivals / totalDemand;
